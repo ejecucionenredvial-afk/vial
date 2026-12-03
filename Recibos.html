@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12427a">
+<title>Mis recibos de sueldo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#10233d;font-family:system-ui,sans-serif}
+header{background:#12427a;color:#fff;padding:28px 22px 20px}
+header small{font-size:13px}
+header h1{margin:4px 0 0;font-size:24px}
+main{max-width:520px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+label{font-size:14px;font-weight:600}
+input,textarea{width:100%;min-height:50px;border:1px solid #b9c7da;border-radius:10px;padding:12px 14px;font:16px system-ui,sans-serif;background:#fff;color:#10233d}
+textarea{min-height:120px}
+button,.btn{min-height:46px;border-radius:9px;border:1px solid #12427a;background:#12427a;color:#fff;font:700 15px system-ui,sans-serif;padding:0 14px;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.sec{background:#fff;color:#12427a}
+.link{background:transparent;border:0;color:#12427a;text-decoration:underline}
+.card{background:#fff;border:1px solid #d5deea;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.alerta{border:2px solid #c77700}
+.fila{display:flex;gap:10px}.fila>*{flex:1}
+.nota{font-size:13px;color:#4a5d78;margin:0}
+.titulo{font-size:18px;font-weight:700}
+h2{font-size:15px;margin:10px 0 0}
+#msg{position:fixed;left:16px;right:16px;bottom:16px;max-width:490px;margin:auto;background:#10233d;color:#fff;padding:14px;border-radius:10px;z-index:30}
+#visor{position:fixed;inset:0;background:#2b3442;z-index:20;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+#visor canvas{width:100%;max-width:800px;margin:0 auto;background:#fff;display:block}
+#espera{position:fixed;inset:0;background:rgba(243,246,250,.7);z-index:25;display:flex;align-items:center;justify-content:center;font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><small id="sub">Municipalidad de Lanús</small><h1 id="tit">Mis recibos de sueldo</h1></header>
+<main id="app"></main>
+<div id="visor" hidden></div>
+<div id="espera" hidden>Cargando…</div>
+<div id="msg" role="status" hidden></div>
+
+<script>
+// Pegar acá la dirección de la aplicación web de Apps Script (termina en /exec)
+const API_URL = 'https://script.google.com/macros/s/AKfycbwTphMSglQKuy5tK5c_YEmXVXvuxQ8rSpoB55fQiprmRys2zC5fuzS5-d7UPFqhgYGX/exec';
+
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+let token = '', yo = null;
+const $ = id => document.getElementById(id);
+
+function el(tag, attrs, ...hijos) {
+  const n = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    if (k.startsWith('on')) n[k] = attrs[k];
+    else n.setAttribute(k, attrs[k]);
+  }
+  hijos.flat().forEach(h => { if (h || h === 0) n.append(h); });
+  return n;
+}
+const boton = (texto, accion, clase) => el('button', { type: 'button', class: clase || '', onclick: accion }, texto);
+const campo = (id, texto, attrs) => [el('label', { for: id }, texto), el('input', Object.assign({ id }, attrs))];
+const valor = id => $(id).value.trim();
+
+let reloj;
+function mensaje(t) {
+  $('msg').textContent = t; $('msg').hidden = false;
+  clearTimeout(reloj); reloj = setTimeout(() => $('msg').hidden = true, 6000);
+}
+function pantalla(titulo, sub, ...nodos) {
+  $('tit').textContent = titulo; $('sub').textContent = sub;
+  $('app').replaceChildren(...nodos.flat().filter(Boolean));
+  window.scrollTo(0, 0);
+}
+
+async function api(accion, datos) {
+  if (!API_URL.startsWith('https://')) throw new Error('Falta pegar la dirección del script en Recibos.html');
+  $('espera').hidden = false;
+  try {
+    let r;
+    try {
+      const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ accion, token }, datos)) });
+      r = await res.json();
+    } catch (e) { throw new Error('No se pudo conectar. Revisá internet y probá de nuevo.'); }
+    if (!r.ok) {
+      if (r.sesion) salir();
+      throw new Error(r.error);
+    }
+    return r;
+  } finally { $('espera').hidden = true; }
+}
+const intentar = fn => async ev => { if (ev && ev.preventDefault) ev.preventDefault(); try { await fn(); } catch (e) { mensaje(e.message); } };
+const formulario = (accion, ...hijos) => el('form', { onsubmit: intentar(accion), style: 'display:flex;flex-direction:column;gap:12px' }, ...hijos);
+const enviar = texto => el('button', { type: 'submit' }, texto);
+
+function salir() { token = ''; yo = null; $('visor').hidden = true; verIngreso(); }
+
+/* ---------- Ingreso ---------- */
+function verIngreso() {
+  pantalla('Mis recibos de sueldo', 'Municipalidad de Lanús',
+    formulario(async () => {
+      const r = await api('ingresar', { legajo: valor('leg'), clave: $('cl').value });
+      token = r.token; yo = r; await verRecibos();
+    },
+      campo('leg', 'Legajo', { inputmode: 'numeric', autocomplete: 'username' }),
+      campo('cl', 'Clave', { type: 'password', autocomplete: 'current-password' }),
+      enviar('Ingresar')),
+    boton('Primera vez: crear mi clave', verActivar, 'sec'),
+    boton('Olvidé mi clave', verOlvide, 'link'),
+    boton('Administrador', verIngresoAdmin, 'link'));
+}
+function verActivar() {
+  pantalla('Crear mi clave', 'Primera vez',
+    formulario(async () => {
+      if ($('c1').value !== $('c2').value) throw new Error('Las dos claves no coinciden');
+      const r = await api('activar', { legajo: valor('leg'), codigo: valor('cod'), clave: $('c1').value });
+      token = r.token; yo = r; await verRecibos();
+    },
+      campo('leg', 'Legajo', { inputmode: 'numeric' }),
+      campo('cod', 'Código de activación', { autocapitalize: 'characters', autocomplete: 'off' }),
+      campo('c1', 'Clave nueva (mínimo 6)', { type: 'password', autocomplete: 'new-password' }),
+      campo('c2', 'Repetir clave', { type: 'password', autocomplete: 'new-password' }),
+      enviar('Crear clave e ingresar')),
+    boton('Volver', verIngreso, 'link'));
+}
+function verOlvide() {
+  const salida = el('div', { class: 'fila' });
+  pantalla('Olvidé mi clave', 'Recuperación',
+    formulario(async () => {
+      const leg = valor('leg');
+      const r = await api('olvide', { legajo: leg });
+      if (!r.whatsapp) { mensaje('Avisale a la administración para que te resetee la clave.'); return; }
+      const texto = 'Hola, olvidé mi clave de recibos. Mi legajo es ' + leg + '.';
+      salida.replaceChildren(el('a', { class: 'btn', target: '_blank', rel: 'noopener',
+        href: 'https://wa.me/' + r.whatsapp + '?text=' + encodeURIComponent(texto) }, 'Abrir WhatsApp y enviar'));
+    },
+      campo('leg', 'Legajo', { inputmode: 'numeric' }),
+      enviar('Pedir reseteo')),
+    salida,
+    boton('Volver', verIngreso, 'link'));
+}
+
+/* ---------- Recibos ---------- */
+async function verRecibos() {
+  pantalla('Hola, ' + yo.nombre, 'Legajo ' + yo.legajo);
+  const r = await api('recibos');
+  const nodos = [];
+  let anio = '';
+  r.recibos.forEach(x => {
+    if (x.anio !== anio) { anio = x.anio; nodos.push(el('h2', {}, 'Recibos ' + anio)); }
+    const nombre = MESES[Number(x.mes) - 1] + (x.extra ? ' - ' + x.extra : '');
+    nodos.push(el('div', { class: 'card' }, el('div', { class: 'titulo' }, nombre),
+      el('div', { class: 'fila' },
+        boton('Ver', intentar(() => ver(x.id)), 'sec'),
+        boton('Descargar', intentar(() => descargar(x.id))))));
+  });
+  if (!nodos.length) nodos.push(el('p', {}, 'Todavía no hay recibos cargados para tu legajo.'));
+  pantalla('Hola, ' + yo.nombre, 'Legajo ' + yo.legajo, nodos, boton('Salir', salir, 'link'));
+}
+async function traer(id) {
+  const r = await api('bajar', { id });
+  const bytes = Uint8Array.from(atob(r.datos), c => c.charCodeAt(0));
+  return { nombre: r.nombre, bytes };
+}
+function guardarArchivo(f) {
+  const url = URL.createObjectURL(new Blob([f.bytes], { type: 'application/pdf' }));
+  const a = el('a', { href: url, download: f.nombre });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function descargar(id) { guardarArchivo(await traer(id)); }
+
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function cargarVisor() {
+  if (window.pdfjsLib) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    const s = el('script', { src: PDFJS + 'pdf.min.js' });
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(); };
+    s.onerror = () => { s.remove(); mal(new Error('No se pudo abrir el visor. Usá Descargar.')); };
+    document.head.append(s);
+  });
+}
+async function ver(id) {
+  const f = await traer(id);
+  await cargarVisor();
+  const pdf = await pdfjsLib.getDocument({ data: f.bytes.slice() }).promise;
+  const v = $('visor');
+  v.replaceChildren(el('div', { class: 'fila' },
+    boton('Cerrar', () => { v.hidden = true; v.replaceChildren(); }, 'sec'),
+    boton('Descargar', () => guardarArchivo(f))));
+  v.hidden = false;
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const pag = await pdf.getPage(i), vp = pag.getViewport({ scale: 2 });
+    const c = el('canvas', { width: vp.width, height: vp.height });
+    v.append(c);
+    await pag.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  }
+}
+
+/* ---------- Administrador ---------- */
+function verIngresoAdmin() {
+  pantalla('Administración', 'Acceso restringido',
+    formulario(async () => {
+      const r = await api('adminIngresar', { clave: $('cl').value });
+      token = r.token; await verPanel();
+    }, campo('cl', 'Clave de administrador', { type: 'password' }), enviar('Ingresar')),
+    boton('Volver', verIngreso, 'link'));
+}
+const textoCodigo = a => 'Hola ' + a.nombre + '. Tu legajo es ' + a.legajo + ' y tu código de activación para ver los recibos es ' +
+  a.codigo + '. Entrá a ' + location.href.split(/[?#]/)[0] + ' y tocá "Primera vez".';
+const enviarCodigo = a => el('a', { class: 'btn sec', target: '_blank', rel: 'noopener',
+  href: 'https://wa.me/?text=' + encodeURIComponent(textoCodigo(a)) }, 'Enviar código ' + a.codigo);
+
+function tarjetaAgente(a) {
+  const estado = a.bloqueado ? 'Bloqueado' : a.activo ? 'Activo' : 'Sin activar';
+  const recibo = a.falta ? ' · Falta recibo' : a.visto ? ' · Ya lo abrió' : '';
+  const accion = (nombre, pregunta) => intentar(async () => {
+    if (pregunta && !confirm(pregunta)) return;
+    await api(nombre, { legajo: a.legajo }); await verPanel();
+  });
+  return el('div', { class: 'card' + (a.pedido ? ' alerta' : ''), 'data-buscar': (a.legajo + ' ' + a.nombre).toLowerCase() },
+    el('div', { class: 'titulo' }, a.nombre),
+    el('p', { class: 'nota' }, 'Legajo ' + a.legajo + ' · ' + estado + recibo + (a.pedido ? ' · PIDIÓ RESETEO' : '')),
+    a.codigo ? enviarCodigo(a) : null,
+    el('div', { class: 'fila' },
+      boton('Resetear', accion('adminResetear', '¿Resetear la clave de ' + a.nombre + '?')),
+      boton(a.bloqueado ? 'Desbloquear' : 'Bloquear', accion('adminBloquear'), 'sec'),
+      boton('Borrar', accion('adminBorrar', '¿Borrar a ' + a.nombre + '?'), 'sec')));
+}
+async function verPanel() {
+  const r = await api('adminPanel');
+  const lista = el('div', { style: 'display:flex;flex-direction:column;gap:12px' },
+    r.agentes.slice().sort((a, b) => (b.pedido ? 1 : 0) - (a.pedido ? 1 : 0)).map(tarjetaAgente));
+  const avisos = [];
+  if (r.malNombrados.length) avisos.push(el('div', { class: 'card alerta' }, el('b', {}, 'Archivos con nombre mal escrito'), r.malNombrados.map(n => el('div', {}, n))));
+  if (r.sinAgente.length) avisos.push(el('div', { class: 'card alerta' }, el('b', {}, 'Recibos de legajos no cargados'), el('div', {}, r.sinAgente.join(', '))));
+  const buscar = el('input', { 'aria-label': 'Buscar agente', placeholder: 'Buscar por legajo o nombre',
+    oninput: e => { const q = e.target.value.toLowerCase(); [...lista.children].forEach(c => c.hidden = !c.dataset.buscar.includes(q)); } });
+  pantalla('Administración', r.agentes.length + ' agentes' + (r.periodo ? ' · último período ' + r.periodo : ''),
+    formulario(async () => { await api('adminWhatsapp', { numero: valor('wa') }); mensaje('WhatsApp guardado'); },
+      campo('wa', 'Mi WhatsApp para recuperos', { inputmode: 'tel', placeholder: '54 9 11 …', value: r.whatsapp }),
+      enviar('Guardar')),
+    formulario(async () => {
+      const res = await api('adminAgregar', { lista: $('alta').value });
+      await verPanel();
+      mensaje('Agregados: ' + res.nuevos.length + (res.rechazados.length ? '. No se cargaron: ' + res.rechazados.join(' | ') : ''));
+    },
+      el('label', { for: 'alta' }, 'Agregar agentes (uno por renglón: legajo; nombre)'),
+      el('textarea', { id: 'alta', placeholder: '1234; Pérez Juan' }),
+      enviar('Agregar')),
+    avisos, el('h2', {}, 'Agentes'), buscar, lista, boton('Salir', salir, 'link'));
+}
+
+verIngreso();
+</script>
+</body>
+</html>

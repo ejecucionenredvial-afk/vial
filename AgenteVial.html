@@ -36,7 +36,7 @@
   .nav-item.active{background:var(--indigo-light);color:var(--indigo);font-weight:600;}
 
   .examples{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
-  .ex-btn{background:var(--panel);border:1px solid var(--border);color:var(--indigo);font-weight:600;
+  .ex-btn{width:auto;height:auto;background:var(--panel);border:1px solid var(--border);color:var(--indigo);font-weight:600;
     font-size:11.5px;padding:7px 12px;border-radius:20px;}
 
   .status{font-size:11px;color:var(--muted);text-align:center;margin-bottom:8px;}
@@ -63,6 +63,11 @@
   .badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;}
   .badge.ok{background:rgba(22,163,74,.12);color:var(--ok);}
   .badge.warn{background:rgba(217,119,6,.12);color:var(--warn);}
+
+  .badge.info{background:var(--indigo-light);color:var(--indigo);}
+  .informe-card .sec{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 2px;}
+  .informe-card details{margin:8px 0 0;}
+  .nota-chica{font-size:11px;color:var(--muted);margin-top:6px;}
 
   .inputRow{display:flex;gap:8px;align-items:center;}
   input[type=text]{flex:1;background:var(--panel);border:1px solid var(--border);border-radius:24px;
@@ -97,6 +102,10 @@
         <button class="ex-btn" onclick="preguntar('rivadavia')">Rivadavia</button>
         <button class="ex-btn" onclick="preguntar('informe de bacheo 2 de hoy')">Informe Bacheo 2 hoy</button>
         <button class="ex-btn" onclick="preguntar('se hizo belgrano?')">¿Se hizo Belgrano?</button>
+        <button class="ex-btn" onclick="preguntar('resumen de bacheo y preparacion de suelo')">Resumen Bacheo y Suelo</button>
+        <button class="ex-btn" onclick="preguntar('la fresadora tiene puntos sin terminar?')">¿Fresadora sin terminar?</button>
+        <button class="ex-btn" onclick="preguntar('la terminadora salio esta semana?')">¿Salió la Terminadora?</button>
+        <button class="ex-btn" onclick="preguntar('albañilería tiene cordones pendientes?')">Cordones pendientes</button>
       </div>
 
       <div class="status" id="voiceStatus"></div>
@@ -240,7 +249,7 @@ function extraerFecha(textoNorm){
   }
   return null;
 }
-function fechaISO(d){ return d.toISOString().slice(0,10); }
+function fechaISO(d){ const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
 function fechaLegible(iso){
   if(!iso) return '(sin fecha)';
   const d = new Date(iso.length===10 ? iso+'T12:00:00' : iso);
@@ -309,6 +318,47 @@ function extraerOrdinal(textoNorm){
   return null;
 }
 
+// ===== RESÚMENES POR TIPO DE CUADRILLA =====
+const RUBROS = [
+  {id:'bacheo',      label:'Bacheo',               emoji:'🚧', key:'bacheo',      re:/\bbache/},
+  {id:'suelo',       label:'Preparación de suelo', emoji:'⛏️', key:'suelo',       re:/\bsuelo\b|\bpreparacion\b/},
+  {id:'albanileria', label:'Albañilería',          emoji:'🧱', key:'albanil',     re:/\balbanil|\bcordon/},
+  {id:'fresadora',   label:'Fresadora',            emoji:'⚙️', key:'fresad',      re:/\bfresad/},
+  {id:'terminadora', label:'Terminadora',          emoji:'🏗️', key:'terminadora', re:/\bterminadora/},
+  {id:'sellado',     label:'Sellado de juntas',    emoji:'🔩', key:'sellado',     re:/\bsellad|\bjuntas?\b/},
+  {id:'emulsion',    label:'Emulsión',             emoji:'🛢️', key:'emulsion',    re:/\bemulsion/},
+  {id:'adoquinado',  label:'Adoquinado',           emoji:'🔲', key:'adoquin',     re:/\badoquin/},
+];
+function detectarRubros(t){ return RUBROS.filter(r=>r.re.test(t)); }
+function detectarModo(t){
+  if(/pendient|sin terminar|sin hacer|sin completar|incomplet|falta|por terminar/.test(t)) return 'pendientes';
+  if(/\bsalio\b|\bsalieron\b|\bsalir\b|\bsalen\b|\banduvo\b|\bestuvo\b|\btrabajaron\b/.test(t)) return 'salio';
+  return 'resumen';
+}
+function estadoDe(e){ return e.estado || (e.terminado ? 'terminada' : 'pendiente'); }
+function esTerminada(e){ return estadoDe(e)==='terminada' || e.terminado===true; }
+function partesDeRubro(lista, rubro, num){
+  return lista.filter(e=>{ const c=normalizar(e.cuadrilla); return c.includes(rubro.key) && (!num || c.includes(' '+num)); });
+}
+// Período: semana actual (lun–dom) por defecto; "semana pasada", "este mes", "hoy", "ayer", "el martes"
+function rangoPeriodo(t){
+  const h = hoy();
+  const lunes = d=>{ const x=new Date(d); x.setHours(12,0,0,0); x.setDate(x.getDate()-((x.getDay()||7)-1)); return x; };
+  const suma = (d,n)=>{ const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+  const fmt = d=>d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
+  const semana = (l,txt,expl)=>{ const d=suma(l,6); return {desde:fechaISO(l), hasta:fechaISO(d), etiqueta:`${txt} (${fmt(l)} al ${fmt(d)})`, explicito:expl}; };
+  if(/semana\s+(pasada|anterior)/.test(t)) return semana(suma(lunes(h),-7),'la semana pasada',true);
+  if(/\bmes\b/.test(t)){
+    const a=new Date(h.getFullYear(),h.getMonth(),1,12), b=new Date(h.getFullYear(),h.getMonth()+1,0,12);
+    return {desde:fechaISO(a), hasta:fechaISO(b), etiqueta:'este mes', explicito:true};
+  }
+  if(/\bsemana\b/.test(t)) return semana(lunes(h),'esta semana',true);
+  const f = extraerFecha(t);
+  if(f){ const iso=fechaISO(f); return {desde:iso, hasta:iso, etiqueta:'el '+fechaLegible(iso), explicito:true}; }
+  return semana(lunes(h),'esta semana',false);
+}
+function enPeriodo(e,p){ return e.fecha>=p.desde && e.fecha<=p.hasta; }
+
 // ===== INTENCIÓN =====
 let pendienteAmbiguedad = null;
 function nombresDeCalles(activas){
@@ -321,6 +371,8 @@ function procesarConsulta(textoOriginal){
 
   // La pregunta de "¿cuál tramo?" vence a los 2 minutos
   if(pendienteAmbiguedad && Date.now()-pendienteAmbiguedad.ts>120000) pendienteAmbiguedad = null;
+  // Un resumen / informe / consulta por tipo de cuadrilla es siempre una pregunta nueva (no una elección de tramo)
+  if(pendienteAmbiguedad && (detectarRubros(t).length>0 || /\b(resumen|informe)\b/.test(t))) pendienteAmbiguedad = null;
 
   if(pendienteAmbiguedad){
     const opciones = pendienteAmbiguedad.opciones;
@@ -346,7 +398,8 @@ function procesarConsulta(textoOriginal){
     // si escribió OTRA calle, es una pregunta nueva: se descarta la ambigüedad y se responde normal
     const nuevaCalle = mejorMatchEntreCandidatos(extraerCandidatosCalle(textoOriginal), nombresDeCalles(activas));
     const esOtraCalle = nuevaCalle.item && nuevaCalle.score>=0.55 && similitud(nuevaCalle.item, opciones[0].calle)<0.6;
-    if(!esOtraCalle && (/repet|opciones|cuales|cuáles|de nuevo|otra vez/.test(t) || (!ordinal && !cruce.length))){
+    const esOtraConsulta = esOtraCalle || detectarRubros(t).length>0 || /\b(resumen|informe)\b/.test(t);
+    if(!esOtraConsulta && (/repet|opciones|cuales|cuáles|de nuevo|otra vez/.test(t) || (!ordinal && !cruce.length))){
       return {tipo:'estado_ambiguo', calle:pendienteAmbiguedad.opciones[0].calle, opciones};
     }
     pendienteAmbiguedad = null;
@@ -362,6 +415,31 @@ function procesarConsulta(textoOriginal){
     let candidatos = activas.filter(e => (!cuadrilla || normalizar(e.cuadrilla)===normalizar(cuadrilla)) && (!fechaIso || e.fecha===fechaIso));
     if(candidatos.length===0) return {tipo:'informe_vacio', cuadrilla, fecha:fechaIso};
     return {tipo:'informe', entradas:candidatos, cuadrilla, fecha:fechaIso};
+  }
+
+  // ===== Resumen / pendientes / "¿salió?" por tipo de cuadrilla =====
+  {
+    let rubros = detectarRubros(t);
+    const pideResumen = /\bresumen\b/.test(t);
+    const pidePendientes = /pendient|sin terminar|sin hacer|sin completar|incomplet|falta|por terminar/.test(t);
+    if(!rubros.length && (pideResumen || pidePendientes)){
+      const mc = mejorMatchEntreCandidatos(extraerCandidatosCalle(textoOriginal), nombresDeCalles(activas));
+      if(pideResumen || mc.score<0.55) rubros = RUBROS.filter(r=>r.id!=='emulsion');   // sin nombrar tipo = todas
+    }
+    if(rubros.length){
+      const todos = !detectarRubros(t).length;
+      const modo = detectarModo(t);
+      const mNum = t.match(/\b(?:bacheo|albanileria|suelo|juntas)\s+([1-4])\b/);
+      const num = (rubros.length===1 && mNum) ? mNum[1] : null;
+      const grupos = rubros.map(r=>({
+        label: (r.id==='albanileria' && /cordon/.test(t)) ? 'Albañilería (cordones)' : r.label,
+        emoji: r.emoji,
+        partes: partesDeRubro(activas, r, num),
+        cuadrillas: [...new Set(partesDeRubro(ENTRIES, r, num).map(e=>e.cuadrilla))].sort()
+      }));
+      return {tipo:{resumen:'cuad_resumen', pendientes:'cuad_pendientes', salio:'cuad_salio'}[modo],
+              grupos, periodo:rangoPeriodo(t), hoy:fechaISO(hoy()), todos, cordones:/cordon/.test(t)};
+    }
   }
 
   if(/^(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|ayuda|gracias)\b/.test(t)) return {tipo:'saludo'};
@@ -398,7 +476,8 @@ function procesarConsulta(textoOriginal){
 }
 
 // ===== RESPUESTA =====
-function estaTerminado(e){ return e.terminado===true || e.estado==='terminado' || e.estado==='completado'; }
+function estaTerminado(e){ return esTerminada(e) || e.estado==='terminado' || e.estado==='completado'; }
+const ETQ_ESTADO = {pendiente:'en ejecución', incompleta:'incompleta (falta terminar)', terminada:'terminada'};
 
 function responder(resultado){
   switch(resultado.tipo){
@@ -409,7 +488,7 @@ function responder(resultado){
       const matchNote = resultado.score<0.85 ? ` <span style="color:var(--muted);font-size:10.5px;">(interpretado como "${resultado.calle}")</span>` : '';
       const texto = term
         ? `Sí, ${resultado.calle}${tramo} fue terminada el ${fechaLegible(e.fecha)} por ${e.cuadrilla}.`
-        : `Todavía no. ${resultado.calle}${tramo} está ${e.estado||'en curso'} — última actualización ${fechaLegible(e.fecha)}, a cargo de ${e.cuadrilla}.`;
+        : `Todavía no. ${resultado.calle}${tramo} está ${ETQ_ESTADO[estadoDe(e)]||'en curso'} — última actualización ${fechaLegible(e.fecha)}, a cargo de ${e.cuadrilla}.`;
       return {texto: texto+matchNote, hablar: texto};
     }
     case 'estado_sin_partes':
@@ -431,19 +510,126 @@ function responder(resultado){
           <div class="row"><span class="lbl">Cuadrilla</span><b>${e.cuadrilla}</b></div>
           <div class="row"><span class="lbl">Dirección</span><b>${e.direccion||e.calle}</b></div>
           <div class="row"><span class="lbl">Fecha</span><b>${fechaLegible(e.fecha)}</b></div>
-          <div class="row"><span class="lbl">Estado</span>${estaTerminado(e)?'<span class="badge ok">Terminado</span>':`<span class="badge warn">${e.estado||'En curso'}</span>`}</div>
+          <div class="row"><span class="lbl">Estado</span>${estaTerminado(e)?'<span class="badge ok">Terminado</span>':`<span class="badge warn">${estadoDe(e)==='incompleta'?'Falta terminar':'En ejecución'}</span>`}</div>
         </div>`).join('');
       const texto = `Encontré ${resultado.entradas.length} parte(s). Así quedaría el informe:` + cards;
       const hablar = `Encontré ${resultado.entradas.length} parte${resultado.entradas.length>1?'s':''}. Preparando el informe.`;
       return {texto, hablar};
     }
+    case 'cuad_resumen': {
+      const {grupos,periodo,hoy:h,todos} = resultado;
+      const bloques=[], habla=[];
+      grupos.forEach(g=>{
+        const ps = g.partes.filter(e=>enPeriodo(e,periodo));
+        if(!ps.length){
+          if(!todos){
+            bloques.push(`<div class="informe-card"><div class="row"><span class="lbl">${g.emoji} ${esc(g.label)}</span><b>Sin partes cargados</b></div></div>`);
+            habla.push(`${g.label}: sin partes.`);
+          }
+          return;
+        }
+        const term = ps.filter(esTerminada);
+        const abiertas = ps.filter(e=>!esTerminada(e));
+        const falta = abiertas.filter(e=>estadoDe(e)==='incompleta');
+        const prog  = abiertas.filter(e=>estadoDe(e)!=='incompleta' && e.fecha>h);
+        const ejec  = abiertas.filter(e=>estadoDe(e)!=='incompleta' && e.fecha<=h);
+        const dias  = new Set(ps.filter(e=>e.fecha<=h).map(e=>e.fecha)).size;
+        bloques.push(`<div class="informe-card">
+          <div class="row"><span class="lbl">${g.emoji} ${esc(g.label)}</span><b>${pl(ps.length,'parte','partes')}${dias?` · ${pl(dias,'día','días')} de trabajo`:''}</b></div>
+          <div class="row"><span class="lbl">Estado</span><span>✅ ${term.length} · ⏳ ${ejec.length} · ⚠️ ${falta.length}${prog.length?` · 📅 ${prog.length}`:''}</span></div>
+          ${abiertas.length?`<div class="sec">Sin terminar / programadas</div>${filasLista(abiertas,h,12,true)}`:''}
+          ${term.length?`<details><summary>Ver ${pl(term.length,'terminada','terminadas')}</summary>${filasLista(term,h,30,true)}</details>`:''}
+        </div>`);
+        habla.push(`${g.label}: ${pl(ps.length,'parte','partes')}, ${pl(term.length,'terminado','terminados')}, ${ejec.length+falta.length} sin terminar.`);
+      });
+      if(!bloques.length) return {texto:`No hay partes cargados ${esc(periodo.etiqueta)}.`, hablar:`No encontré partes ${periodo.etiqueta}.`};
+      return {texto:`Resumen de ${esc(periodo.etiqueta)}:`+bloques.join(''), hablar:habla.join(' ')};
+    }
+    case 'cuad_pendientes': {
+      const {grupos,periodo,hoy:h,todos} = resultado;
+      const suf = periodo.explicito ? ' '+periodo.etiqueta : '';
+      const bloques=[], habla=[], cuentas=[];
+      grupos.forEach(g=>{
+        const ps = periodo.explicito ? g.partes.filter(e=>enPeriodo(e,periodo)) : g.partes;
+        const sin  = ps.filter(e=>!esTerminada(e) && (estadoDe(e)==='incompleta' || e.fecha<=h));
+        const prog = ps.filter(e=>!esTerminada(e) && !sin.includes(e));
+        cuentas.push(sin.length);
+        if(!sin.length && !prog.length && todos) return;
+        bloques.push(`<div class="informe-card">
+          <div class="row"><span class="lbl">${g.emoji} ${esc(g.label)}</span><b>${sin.length?pl(sin.length,'punto','puntos')+' sin terminar':'Al día ✅'}</b></div>
+          ${sin.length?filasLista(sin,h,15,true):''}
+          ${prog.length?`<div class="row"><span class="lbl">📅</span><span style="color:var(--muted)">${pl(prog.length,'programado','programados')} para los próximos días</span></div>`:''}
+        </div>`);
+        habla.push(`${g.label}: ${sin.length?sin.length+' sin terminar':'al día'}.`);
+      });
+      const total = cuentas.reduce((a,b)=>a+b,0);
+      let intro;
+      if(grupos.length===1){
+        const g=grupos[0];
+        intro = total ? `Sí, ${esc(g.label)} tiene ${pl(total,'punto','puntos')} sin terminar${esc(suf)}:`
+                      : `No, ${esc(g.label)} no tiene puntos sin terminar${esc(suf)}.`;
+      } else {
+        intro = total ? `Esto es lo que hay sin terminar${esc(suf)}:` : `No hay puntos sin terminar${esc(suf)}.`;
+      }
+      const nota = resultado.cordones ? `<div class="nota-chica">Los partes no distinguen el tipo de trabajo: cuento todos los de Albañilería.</div>` : '';
+      return {texto: intro + bloques.join('') + nota, hablar: grupos.length===1 ? intro.replace(/<[^>]*>/g,'').replace(/:$/,'.') : habla.join(' ')};
+    }
+    case 'cuad_salio': {
+      const {grupos,periodo,hoy:h} = resultado;
+      const bloques=[], habla=[];
+      grupos.forEach(g=>{
+        const ps = g.partes.filter(e=>enPeriodo(e,periodo));
+        const hechos = ps.filter(e=>e.fecha<=h), progs = ps.filter(e=>e.fecha>h);
+        const veredicto = hechos.length ? '✅ Salió' : progs.length ? '📅 Todavía no (tiene programado)' : '❌ Sin partes cargados';
+        const nombres = [...new Set([...g.cuadrillas, ...ps.map(e=>e.cuadrilla)])].sort();
+        const filas = nombres.map(n=>{
+          const c = ps.filter(e=>e.cuadrilla===n);
+          const dh = [...new Set(c.filter(e=>e.fecha<=h).map(e=>e.fecha))].sort().map(fechaCorta);
+          const dp = [...new Set(c.filter(e=>e.fecha>h).map(e=>e.fecha))].sort().map(fechaCorta);
+          const txt = dh.length ? `✅ ${dh.join(', ')}${dp.length?` · 📅 ${dp.join(', ')}`:''}` : dp.length ? `📅 ${dp.join(', ')}` : '— sin partes';
+          return `<div class="row"><span class="lbl">${esc(n)}</span><span style="text-align:right">${esc(txt)}</span></div>`;
+        }).join('');
+        bloques.push(`<div class="informe-card">
+          <div class="row"><span class="lbl">${g.emoji} ${esc(g.label)}</span><b>${veredicto}</b></div>
+          ${filas}
+          ${ps.length?`<details><summary>Ver ${pl(ps.length,'parte','partes')}</summary>${filasLista(ps,h,30,true)}</details>`:''}
+        </div>`);
+        habla.push(`${g.label}: ${hechos.length?'sí, salió':progs.length?'todavía no, tiene programado':'no tiene partes cargados'}.`);
+      });
+      return {texto:`Esto encontré ${esc(periodo.etiqueta)}:`+bloques.join(''), hablar:habla.join(' ')};
+    }
     case 'saludo':
-      return {texto:`Hola 👋 Escribime el nombre de una calle y te digo cómo está (si tiene varios tramos, sumá "esquina X"). También podés pedir un "informe de [cuadrilla] de hoy".`, hablar:`Hola. Decime una calle o pedime un informe.`};
+      return {texto:`Hola 👋 Escribime el nombre de una calle y te digo cómo está (si tiene varios tramos, sumá "esquina X"). También podés pedir un resumen ("resumen de bacheo y suelo"), qué queda sin terminar ("¿fresadora sin terminar?"), si una cuadrilla salió ("¿salió la terminadora?") o un "informe de [cuadrilla] de hoy".`, hablar:`Hola. Decime una calle o pedime un informe.`};
     case 'informe_vacio':
       return {texto:`No hay partes cargados${resultado.cuadrilla?` de ${resultado.cuadrilla}`:''}${resultado.fecha?` para el ${fechaLegible(resultado.fecha)}`:''}.`, hablar:`No encontré partes con esos datos.`};
     default:
-      return {texto:`No entendí bien la consulta. Probá escribiendo solo el nombre de la calle, o "informe de [cuadrilla] de [día]".`, hablar:`No entendí la consulta.`};
+      return {texto:`No entendí bien la consulta. Probá escribiendo solo el nombre de la calle, o "resumen de bacheo", "¿fresadora sin terminar?", "informe de [cuadrilla] de [día]".`, hablar:`No entendí la consulta.`};
   }
+}
+
+// ===== HELPERS DE PRESENTACIÓN =====
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pl(n,sing,plur){ return `${n} ${n===1?sing:plur}`; }
+function dirTxt(e){
+  return e.direccion || [e.calle, (e.entre1&&e.entre2)?`entre ${e.entre1} y ${e.entre2}`:''].filter(Boolean).join(' ') || '(sin dirección)';
+}
+function fechaCorta(iso){
+  if(!iso) return '—';
+  return new Date(iso+'T12:00:00').toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'});
+}
+function badgeParte(e,h){
+  if(esTerminada(e)) return '<span class="badge ok">Terminada</span>';
+  if(estadoDe(e)==='incompleta') return '<span class="badge warn">Falta terminar</span>';
+  if(e.fecha>h) return '<span class="badge info">Programada</span>';
+  return '<span class="badge warn">En ejecución</span>';
+}
+function filaParte(e,h,conCuad){
+  return `<div class="row"><span class="lbl">${esc(fechaCorta(e.fecha))}</span><span style="text-align:right">${esc(dirTxt(e))}${conCuad?` <span style="color:var(--muted)">· ${esc(e.cuadrilla)}</span>`:''} ${badgeParte(e,h)}</span></div>`;
+}
+function filasLista(partes,h,max,conCuad){
+  const ord = partes.slice().sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+  const vis = ord.slice(0,max).map(e=>filaParte(e,h,conCuad)).join('');
+  return vis + (ord.length>max ? `<div class="row"><span class="lbl">…</span><span style="color:var(--muted)">y ${ord.length-max} más</span></div>` : '');
 }
 
 // ===== CHAT UI =====
@@ -575,7 +761,7 @@ window.toggleMic = function(){
   recognition.start();
 };
 
-agregarMsg('Hola, soy el Agente Vial. Escribí el nombre de una calle y te digo cómo está, o pedime un informe de una cuadrilla.', 'agent', '🤖 Agente Vial');
+agregarMsg('Hola, soy el Agente Vial. Escribí el nombre de una calle y te digo cómo está, o pedime un resumen, lo pendiente o un informe de una cuadrilla.', 'agent', '🤖 Agente Vial');
 </script>
 
 </body>

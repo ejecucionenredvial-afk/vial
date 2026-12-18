@@ -94,7 +94,7 @@
 
     <div class="main">
       <div class="examples">
-        <button class="ex-btn" onclick="preguntar('está hecha la calle rivadavia?')">¿Rivadavia está hecha?</button>
+        <button class="ex-btn" onclick="preguntar('rivadavia')">Rivadavia</button>
         <button class="ex-btn" onclick="preguntar('informe de bacheo 2 de hoy')">Informe Bacheo 2 hoy</button>
         <button class="ex-btn" onclick="preguntar('se hizo belgrano?')">¿Se hizo Belgrano?</button>
       </div>
@@ -125,7 +125,8 @@
 
       <div class="inputRow">
         <button id="micBtn" onclick="toggleMic()">🎤</button>
-        <input type="text" id="textInput" placeholder="Escribí o hablá tu consulta..." onkeydown="if(event.key==='Enter')enviarTexto()">
+        <input type="text" id="textInput" list="listaCalles" autocomplete="off" placeholder="Escribí una calle (ej: Rivadavia) o pedí un informe..." onkeydown="if(event.key==='Enter')enviarTexto()">
+        <datalist id="listaCalles"></datalist>
         <button id="sendBtn" onclick="enviarTexto()">➤</button>
       </div>
     </div>
@@ -160,6 +161,10 @@ let cargaEntries = false, cargaCalles = false;
 const dot = document.getElementById('dotConexion');
 const subEstado = document.getElementById('subEstado');
 function actualizarEstadoConexion(){
+  // sugerencias de calles: se renuevan solas con cada cambio en Firestore
+  const dl = document.getElementById('listaCalles');
+  if(dl) dl.innerHTML = [...new Set([...CALLES_DOCS.map(c=>c.nombre), ...ENTRIES.map(e=>e.calle)].filter(Boolean))]
+    .sort().map(n=>`<option value="${String(n).replace(/"/g,'&quot;')}">`).join('');
   if(cargaEntries && cargaCalles){
     dot.className = 'dot on';
     subEstado.textContent = `Conectado · ${ENTRIES.length} partes, ${CALLES_DOCS.length} calles cargadas`;
@@ -271,7 +276,12 @@ function extraerCandidatosCalle(textoOriginal){
       if(limpio.length>2 && !candidatos.includes(limpio)) candidatos.push(limpio);
     }
   }
-  if(!candidatos.length) candidatos.push(textoOriginal);
+  if(!candidatos.length){
+    // Sin frase tipo "¿está hecha...?": el texto se toma como nombre de calle (sin cruce ni signos)
+    const pelado = textoOriginal.replace(/[¿?¡!]/g,' ').replace(/\s+(esquina|entre)\b.*$/i,'')
+      .replace(/^\s*(la\s+)?(calle|avenida|av\.?)\s+/i,'').replace(/\s+/g,' ').trim();
+    candidatos.push(pelado.length>2 ? pelado : textoOriginal);
+  }
   return candidatos;
 }
 // Compatibilidad: versión que devuelve un solo string (primer candidato, uso legacy)
@@ -301,10 +311,16 @@ function extraerOrdinal(textoNorm){
 
 // ===== INTENCIÓN =====
 let pendienteAmbiguedad = null;
+function nombresDeCalles(activas){
+  return [...new Set([...CALLES_DOCS.map(c=>c.nombre), ...activas.map(e=>e.calle)].filter(Boolean))];
+}
 
 function procesarConsulta(textoOriginal){
   const t = normalizar(textoOriginal);
   const activas = entriesActivas();
+
+  // La pregunta de "¿cuál tramo?" vence a los 2 minutos
+  if(pendienteAmbiguedad && Date.now()-pendienteAmbiguedad.ts>120000) pendienteAmbiguedad = null;
 
   if(pendienteAmbiguedad){
     const opciones = pendienteAmbiguedad.opciones;
@@ -327,7 +343,10 @@ function procesarConsulta(textoOriginal){
       }
     }
     // si pide repetir/no eligió nada reconocible, volvemos a mostrar las mismas opciones sin perderlas
-    if(/repet|opciones|cuales|cuáles|de nuevo|otra vez/.test(t) || (!ordinal && !cruce.length)){
+    // si escribió OTRA calle, es una pregunta nueva: se descarta la ambigüedad y se responde normal
+    const nuevaCalle = mejorMatchEntreCandidatos(extraerCandidatosCalle(textoOriginal), nombresDeCalles(activas));
+    const esOtraCalle = nuevaCalle.item && nuevaCalle.score>=0.55 && similitud(nuevaCalle.item, opciones[0].calle)<0.6;
+    if(!esOtraCalle && (/repet|opciones|cuales|cuáles|de nuevo|otra vez/.test(t) || (!ordinal && !cruce.length))){
       return {tipo:'estado_ambiguo', calle:pendienteAmbiguedad.opciones[0].calle, opciones};
     }
     pendienteAmbiguedad = null;
@@ -345,14 +364,17 @@ function procesarConsulta(textoOriginal){
     return {tipo:'informe', entradas:candidatos, cuadrilla, fecha:fechaIso};
   }
 
-  if(esConsultaEstado){
-    const nombresCalles = [...new Set([
-      ...CALLES_DOCS.map(c=>c.nombre),
-      ...activas.map(e=>e.calle)
-    ].filter(Boolean))];
+  if(/^(hola|buenas|buen dia|buenos dias|buenas tardes|buenas noches|ayuda|gracias)\b/.test(t)) return {tipo:'saludo'};
+
+  // Con o sin "¿está hecha?": todo texto se intenta leer como nombre de calle
+  {
+    const nombresCalles = nombresDeCalles(activas);
     const candidatos = extraerCandidatosCalle(textoOriginal);
     const match = mejorMatchEntreCandidatos(candidatos, nombresCalles);
-    if(!match.item || match.score < 0.4) return {tipo:'estado_no_encontrado', consulta:candidatos[0]};
+    const minScore = esConsultaEstado ? 0.4 : 0.55;   // más exigente si no hay pista de que sea consulta de estado
+    if(!match.item || match.score < minScore){
+      return esConsultaEstado ? {tipo:'estado_no_encontrado', consulta:candidatos[0]} : {tipo:'no_entendido'};
+    }
 
     const opciones = activas.filter(e=>similitud(e.calle, match.item) > 0.6).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
     if(opciones.length===0) return {tipo:'estado_sin_partes', calle:match.item};
@@ -367,7 +389,7 @@ function procesarConsulta(textoOriginal){
         }).sort((a,b)=>b.score-a.score);
         if(candidatas[0].score>0.45) return {tipo:'estado', calle:candidatas[0].entrada.calle, score:1, entrada:candidatas[0].entrada};
       }
-      pendienteAmbiguedad = {opciones};
+      pendienteAmbiguedad = {opciones, ts:Date.now()};
       return {tipo:'estado_ambiguo', calle:match.item, opciones};
     }
     return {tipo:'estado', calle:match.item, score:match.score, entrada:opciones[0]};
@@ -415,10 +437,12 @@ function responder(resultado){
       const hablar = `Encontré ${resultado.entradas.length} parte${resultado.entradas.length>1?'s':''}. Preparando el informe.`;
       return {texto, hablar};
     }
+    case 'saludo':
+      return {texto:`Hola 👋 Escribime el nombre de una calle y te digo cómo está (si tiene varios tramos, sumá "esquina X"). También podés pedir un "informe de [cuadrilla] de hoy".`, hablar:`Hola. Decime una calle o pedime un informe.`};
     case 'informe_vacio':
       return {texto:`No hay partes cargados${resultado.cuadrilla?` de ${resultado.cuadrilla}`:''}${resultado.fecha?` para el ${fechaLegible(resultado.fecha)}`:''}.`, hablar:`No encontré partes con esos datos.`};
     default:
-      return {texto:`No entendí bien la consulta. Probá con "¿la calle X está hecha?" o "informe de [cuadrilla] de [día]".`, hablar:`No entendí la consulta.`};
+      return {texto:`No entendí bien la consulta. Probá escribiendo solo el nombre de la calle, o "informe de [cuadrilla] de [día]".`, hablar:`No entendí la consulta.`};
   }
 }
 
@@ -450,6 +474,7 @@ window.enviarTexto = function(){
   if(!val) return;
   preguntar(val);
   input.value='';
+  input.focus();
 };
 
 // ===== VOZ DE SALIDA =====
@@ -550,7 +575,7 @@ window.toggleMic = function(){
   recognition.start();
 };
 
-agregarMsg('Hola, soy el Agente Vial. Preguntame por el estado de una calle o pedime un informe de una cuadrilla.', 'agent', '🤖 Agente Vial');
+agregarMsg('Hola, soy el Agente Vial. Escribí el nombre de una calle y te digo cómo está, o pedime un informe de una cuadrilla.', 'agent', '🤖 Agente Vial');
 </script>
 
 </body>

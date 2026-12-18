@@ -642,6 +642,33 @@ table.cr-control.cr-tight .cr-num-pin{width:14px;height:14px;font-size:8px;margi
   #panel-hojas:not(.active){display:none!important;}
 }
 
+/* ── Programación ── */
+#pg-bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid var(--naranja);padding:10px 14px;display:none;gap:10px;align-items:center;justify-content:center;z-index:300;box-shadow:0 -2px 10px rgba(0,0,0,.12);}
+#pg-bar .btn{flex:1;max-width:520px;justify-content:center;font-size:15px;padding:12px;}
+#pg-bar .btn:disabled{opacity:.45;cursor:not-allowed;}
+.pg-wrap{max-width:760px;margin:0 auto;padding-bottom:80px;}
+.pg-days{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;}
+.pg-day{flex:0 0 auto;min-width:62px;text-align:center;border:1.5px solid var(--borde);border-radius:8px;padding:6px 8px;cursor:pointer;background:#fff;}
+.pg-day small{display:block;font-size:10.5px;color:#667;text-transform:uppercase;font-weight:600;} .pg-day b{font-size:17px;color:var(--azul);} .pg-day i{display:block;font-style:normal;font-size:10.5px;color:var(--verde);font-weight:700;min-height:13px;}
+.pg-day.on{background:var(--azul);border-color:var(--azul);} .pg-day.on small,.pg-day.on b{color:#fff;} .pg-day.on i{color:#9fe0b8;}
+.pg-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.pg-chip{background:var(--azul-c);color:var(--azul);border-radius:14px;padding:3px 9px;font-size:12px;font-weight:600;display:inline-flex;gap:5px;align-items:center;} .pg-chip u{text-decoration:none;cursor:pointer;color:#c0392b;font-weight:800;} .pg-chip-np{background:#fde2e0;color:#9b2c20;}
+.pg-fil{display:flex;gap:6px;overflow-x:auto;margin:8px 0;} .pg-fil span{flex:0 0 auto;border:1px solid var(--borde);border-radius:14px;padding:4px 11px;font-size:12px;font-weight:600;background:#fff;cursor:pointer;color:#445;} .pg-fil span.on{background:var(--azul);color:#fff;border-color:var(--azul);}
+.pg-item{display:flex;gap:11px;align-items:flex-start;padding:10px 6px;border-bottom:1px solid #eef1f5;cursor:pointer;} .pg-item.sel{background:#eaf6ee;} .pg-item.np{background:#fdecea;}
+.pg-tk{width:26px;height:26px;border:2.5px solid #9aa7b4;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff;font-weight:800;margin-top:1px;}
+.pg-item.sel .pg-tk{background:var(--verde);border-color:var(--verde);} .pg-item.np .pg-tk{background:#c0392b;border-color:#c0392b;font-size:13px;}
+.pg-d{font-size:15.5px;font-weight:700;} .pg-q{font-size:12.5px;color:#556;margin-top:2px;}
+.pg-badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700;background:#e0e7ff;color:#3730a3;margin-right:4px;}
+.pg-rsel{margin-top:6px;max-width:230px;font-size:13px;padding:5px 7px;} .pg-obs{margin-top:6px;font-size:13px;padding:6px 8px;}
+.pg-bnp{margin-top:6px;background:#fff;border:1.5px solid #c0392b;color:#c0392b;border-radius:6px;padding:5px 10px;font-size:12.5px;font-weight:700;cursor:pointer;} .pg-bnp.on{background:#c0392b;color:#fff;}
+.pg-box{margin-top:7px;padding:8px;border:1px dashed var(--azul-m);border-radius:6px;background:#fff;cursor:default;} .pg-box-np{border-color:#c0392b;} .pg-box select,.pg-box input[type=text]{margin-bottom:6px;font-size:13px;padding:6px 8px;}
+.pg-vacio{color:#889;font-style:italic;padding:12px 4px;font-size:13px;}
+.pg-form{display:grid;gap:8px;} .pg-r2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.pg-nota{background:#eef6ff;border:1px solid #bcd6f0;border-radius:8px;padding:9px 12px;font-size:12.5px;color:#234;margin-bottom:8px;line-height:1.4;}
+.pg-prow{display:flex;flex-direction:column;gap:5px;padding:9px 4px;border-bottom:1px solid #eef1f5;} .pg-x{color:#c0392b;font-weight:800;cursor:pointer;text-decoration:none;} .pg-aviso{font-size:11.5px;color:#7a5c00;font-weight:600;}
+.pg-stat{display:flex;gap:8px;margin:6px 0 10px;} .pg-stat div{flex:1;background:var(--gris);border:1px solid var(--borde);border-radius:8px;padding:8px;text-align:center;} .pg-stat b{display:block;font-size:22px;color:var(--azul);} .pg-stat span{font-size:10.5px;color:#667;text-transform:uppercase;font-weight:600;}
+.pg-mbar{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:5px 0;} .pg-mbar .t{flex:0 0 46%;} .pg-mbar .b{flex:1;background:#eef1f5;border-radius:4px;height:14px;overflow:hidden;} .pg-mbar .b i{display:block;height:100%;background:#c0392b;} .pg-mbar .n{flex:0 0 22px;text-align:right;font-weight:800;color:#9b2c20;}
+@media print{#pg-bar{display:none!important;}}
 </style>
 </head>
 <body>
@@ -703,11 +730,12 @@ table.cr-control.cr-tight .cr-num-pin{width:14px;height:14px;font-size:8px;margi
 <div class="tabs">
   <div class="tab active" onclick="showPanel('carga')">📋 Carga</div>
   <div class="tab" onclick="showPanel('verificar')">🔎 Verificar Programación</div>
+  <div class="tab" id="tab-programacion" onclick="showPanel('programacion')">📅 Programación</div>
   <div class="tab" onclick="showPanel('hojas')">🖨️ Hojas por Cuadrilla</div>
-  <div class="tab" onclick="showPanel('escombros')">🧱 Escombros</div>
+  <div class="tab" id="tab-escombros" onclick="showPanel('escombros')">🧱 Escombros</div>
   <div class="tab" id="tab-controlruta" onclick="showPanel('controlruta')">🧭 Control de Ruta</div>
-  <div class="tab" onclick="showPanel('ruta')">🗺️ Ruta del Día</div>
-  <div class="tab" onclick="showPanel('enviar')">📤 Resumen p/ Enviar</div>
+  <div class="tab" id="tab-ruta" onclick="showPanel('ruta')">🗺️ Ruta del Día</div>
+  <div class="tab" id="tab-enviar" onclick="showPanel('enviar')">📤 Resumen p/ Enviar</div>
   <div class="tab" onclick="showPanel('mapa_semanal')">🗺️ Mapa Semanal</div>
   <div class="tab" onclick="showPanel('informe')">📊 Informe Semanal</div>
   <div class="tab" id="tab-detallado" onclick="showPanel('detallado')" style="display:none;">📈 Informe Detallado</div>
@@ -853,6 +881,10 @@ table.cr-control.cr-tight .cr-num-pin{width:14px;height:14px;font-size:8px;margi
   <div id="vp-errores"></div>
   <div id="vp-resultados"></div>
 </div>
+
+<!-- ── PROGRAMACIÓN ── -->
+<div id="panel-programacion" class="panel"></div>
+<div id="pg-bar"></div>
 
 <!-- ── HOJAS ── -->
 <div id="panel-hojas" class="panel">
@@ -2098,6 +2130,230 @@ async function confirmarCentral(){
 }
 window.abrirModalCentral = abrirModalCentral; window.cerrarModalCentral = cerrarModalCentral; window.confirmarCentral = confirmarCentral;
 
+// ══════════════════════════════════════════════
+// ── PROGRAMACIÓN (carga día a día con tilde y buscador) ──
+// Pendientes = trabajos evaluados en la Central + direcciones cargadas acá (config/programacion).
+// Al programar crea entradas normales de planificacion_entries (aparecen en Carga › Registro).
+// ══════════════════════════════════════════════
+const PG_TIPOS = Object.keys(CEN_PREFIJO);
+const PG_MOTIVOS = ['Vehículo estacionado en el lugar','Obra de otra empresa o servicio (agua, gas, cloacas)','Falta material','Falta equipo o maquinaria','Calle cortada o con evento','Lluvia / calle anegada','El vecino no permite el trabajo','No corresponde a Vialidad','Otro (escribir)'];
+const pg = {dia:'', q:'', ft:'', sel:new Set(), selC:{}, obsT:{}, np:{}, central:[], pool:[], nopuede:[], addOpen:false, addD:{d:'',q:'',tipo:'Bacheo',obs:''}, pasteOpen:false, pasteText:'', parsed:null, edId:null, edD:{}, loaded:false, busy:false};
+const pgDias = () => { const out=[]; const b=new Date(today()+'T12:00:00'); const DW=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']; for(let i=0,n=0;n<7;i++){ const d=new Date(b); d.setDate(b.getDate()+i); if(d.getDay()===0) continue; out.push({iso:d.toISOString().slice(0,10), dow:DW[d.getDay()], n:d.getDate()}); n++; } return out; };
+const pgFd = iso => iso ? iso.slice(8,10)+'/'+iso.slice(5,7) : '';
+const pgNuevoId = () => 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function pgPool(){
+  const np = new Set(pg.nopuede.map(x=>x.id));
+  return pg.central.filter(t=>!np.has(t.id)).concat(pg.pool.filter(t=>!np.has(t.id)));
+}
+function pgPref(tipo){ return CEN_PREFIJO[tipo]||''; }
+function pgSug(t){ const p=pgPref(t.tipo); const c=config.cuadrillas.find(c=>p && String(c.id).indexOf(p)===0); return c?c.id:''; }
+const pgCuadDe = id => pg.selC[id]!==undefined ? pg.selC[id] : pgSug(pgPool().find(x=>x.id===id)||{});
+const pgSibs = t => t.grupo ? pgPool().filter(x=>x.grupo===t.grupo && x.id!==t.id).map(x=>x.tipo) : [];
+function pgLista(){
+  const qq=pg.q.trim().toLowerCase();
+  return pgPool().filter(t=>{
+    if(qq && !(t.d+' '+t.q+' '+(t.obs||'')+' '+t.tipo+' '+(t.barrio||'')).toLowerCase().includes(qq)) return false;
+    if(pg.ft && t.tipo!==pg.ft) return false;
+    return true;
+  }).sort((a,b)=>(a.barrio||'').localeCompare(b.barrio||'')||0);
+}
+async function pgInit(){
+  if(!pg.dia) pg.dia = pgDias()[0].iso;
+  const panel = document.getElementById('panel-programacion');
+  if(!pg.loaded) panel.innerHTML = '<div class="card"><div style="padding:14px;color:#888;">Cargando…</div></div>';
+  try{
+    const [cs, ps] = await Promise.all([ getDocs(collection(db,'trabajos')), getDoc(doc(db,'config','programacion')) ]);
+    const yaEnPlan = new Set(entries.filter(e=>e.trabajoId).map(e=>e.trabajoId));
+    pg.central = [];
+    cs.docs.forEach(d=>{ const t=d.data(); if(t.estado==='cerrado' || yaEnPlan.has(d.id) || !t.tipo || !t.que || !CEN_PREFIJO[t.tipo]) return; pg.central.push({id:d.id, d:t.direccion||'(sin dirección)', q:t.que, tipo:t.tipo, obs:t.obs||'', barrio:t.barrio||'', central:true, lat:t.lat, lon:t.lon}); });
+    const data = ps.exists() ? ps.data() : {};
+    pg.pool = data.pool||[]; pg.nopuede = data.nopuede||[];
+    pg.loaded = true;
+  }catch(err){ console.error(err); if(!pg.loaded){ panel.innerHTML='<div class="card"><div style="padding:14px;color:#b00;">No se pudo leer los pendientes (revisá la conexión).</div></div>'; return; } }
+  pgRender();
+}
+async function pgGuardar(){ await setDoc(doc(db,'config','programacion'), {pool:pg.pool, nopuede:pg.nopuede}); }
+function pgChipsDia(){
+  const ya = entries.filter(e=>e.fecha===pg.dia && (e.trabajoId||e.progId));
+  const yn = pg.nopuede.filter(x=>x.fecha===pg.dia);
+  if(!ya.length && !yn.length) return '<div class="pg-vacio">Todavía no hay nada cargado ese día.</div>';
+  return '<div class="pg-chips">'+ya.map(e=>`<span class="pg-chip">${esc(e.direccion)} · ${esc(gc(e.cuadrilla).label)} <u data-a="un" data-id="${e.id}" title="Quitar">✕</u></span>`).join('')+
+    yn.map(x=>`<span class="pg-chip pg-chip-np">🚫 ${esc(x.d)} · ${esc(x.motivo.split(' (')[0])}${x.stat?' · 📊':''} <u data-a="unn" data-id="${x.id}" title="Volver a pendientes">✕</u></span>`).join('')+'</div>';
+}
+function pgAddCard(){
+  if(pg.pasteOpen) return pgPasteCard();
+  if(!pg.addOpen) return `<div class="card" style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-o" data-a="addopen" style="flex:1;justify-content:center;">➕ Una dirección</button><button class="btn btn-o" data-a="pasteopen" style="flex:1;justify-content:center;">📋 Pegar lista</button></div>`;
+  const d=pg.addD;
+  return `<div class="card"><div class="card-title">➕ Dirección nueva</div><div class="pg-form">
+    <div><label>Dirección *</label><input type="text" id="pg-nd" data-a="nd" placeholder="Ej: Belgrano 1450" value="${esc(d.d)}"></div>
+    <div><label>¿Qué hay que hacer?</label><input type="text" data-a="nq" placeholder="Ej: Bache grande en cruce" value="${esc(d.q)}"></div>
+    <div class="pg-r2"><div><label>Tipo de trabajo</label><select data-a="nt">${PG_TIPOS.map(t=>`<option ${d.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div><label>Observaciones</label><input type="text" data-a="no" placeholder="Opcional" value="${esc(d.obs)}"></div></div>
+    <div style="display:flex;gap:8px;"><button class="btn btn-s" data-a="addok" style="flex:1;justify-content:center;">Agregar y tildar</button><button class="btn btn-o" data-a="addcan">Cancelar</button></div></div></div>`;
+}
+function pgPasteCard(){
+  if(!pg.parsed) return `<div class="card"><div class="card-title">📋 Pegar lista</div><label>Pegá el texto tal cual (con el barrio, el título del trabajo y las direcciones numeradas)</label><textarea id="pg-ptxt" data-a="ptxt" rows="9" placeholder="*V. LIBERTAD*&#10;&#10;BACHEO&#10;1. Catamarca 1101 entre … - bacheo">${esc(pg.pasteText)}</textarea><div style="display:flex;gap:8px;margin-top:8px;"><button class="btn btn-s" data-a="pread" style="flex:1;justify-content:center;">Leer lista</button><button class="btn btn-o" data-a="pcan">Cancelar</button></div></div>`;
+  const bad=pg.parsed.filter(r=>!r.tipos.length).length, n2=pg.parsed.reduce((a,r)=>a+Math.max(1,r.tipos.length),0);
+  const bar=[...new Set(pg.parsed.map(r=>r.barrio).filter(Boolean))].join(', ')||'sin barrio';
+  return `<div class="card"><div class="card-title">📋 Revisá antes de agregar</div><div class="pg-nota">Se leyeron <b>${pg.parsed.length} direcciones</b> · barrio <b>${esc(bar)}</b>. Podés corregir el texto o cambiar el tipo: tocá más de uno si necesita <b>2 intervenciones</b> (ej. Bacheo + Sellado) y se cargan como trabajos enlazados.</div>`+
+  pg.parsed.map((r,i)=>`<div class="pg-prow"><div style="display:flex;gap:6px;align-items:center;"><b style="color:var(--azul);min-width:22px;">${i+1}.</b><input type="text" data-a="pd" data-i="${i}" value="${esc(r.d)}" style="flex:1;font-weight:700;"><u data-a="pdel" data-i="${i}" class="pg-x">✕</u></div>
+    <input type="text" data-a="pq" data-i="${i}" value="${esc(r.q)}" placeholder="Qué hay que hacer" style="font-size:13px;">
+    <div class="pg-fil" style="flex-wrap:wrap;">${PG_TIPOS.map(t=>`<span class="${r.tipos.includes(t)?'on':''}" data-a="pt" data-i="${i}" data-t="${esc(t)}">${t}</span>`).join('')}</div>
+    ${r.tipos.length>1?`<div class="pg-aviso">🔗 ${r.tipos.length} intervenciones: ${esc(r.tipos.join(' + '))}</div>`:''}${!r.tipos.length?'<div class="pg-aviso" style="color:#c0392b;">⚠ Elegí el tipo de trabajo</div>':''}</div>`).join('')+
+  `<div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-s" data-a="pok" style="flex:1;justify-content:center;" ${bad||!pg.parsed.length?'disabled':''}>Agregar ${pg.parsed.length} direcciones (${n2} trabajos)</button><button class="btn btn-o" data-a="pback">← Texto</button></div></div>`;
+}
+function pgEditPanel(){ const d=pg.edD; return `<div class="pg-box" style="border-color:#2c5f8a;"><label>Dirección</label><input type="text" data-a="edd" value="${esc(d.d)}"><label>Qué hay que hacer</label><input type="text" data-a="edq" value="${esc(d.q)}"><label>Tipo de este trabajo</label><select data-a="edt">${PG_TIPOS.map(x=>`<option ${d.tipo===x?'selected':''}>${x}</option>`).join('')}</select><label>¿Necesita otra intervención en la misma dirección?</label><div style="display:flex;gap:6px;margin-bottom:6px;"><select data-a="edx"><option value="">Elegir… (ej: Sellado de juntas)</option>${PG_TIPOS.filter(x=>x!==d.tipo).map(x=>`<option>${x}</option>`).join('')}</select><button class="btn btn-o" data-a="edaddx" style="white-space:nowrap;">➕ Sumar</button></div><div style="display:flex;gap:8px;"><button class="btn btn-s" data-a="edok" style="flex:1;justify-content:center;">Guardar</button><button class="btn btn-o" data-a="edno">Cerrar</button></div></div>`; }
+function pgRender(){
+  const panel=document.getElementById('panel-programacion'); if(!panel || !pg.loaded) return;
+  const dias=pgDias();
+  const dayBtns=dias.map(d=>{const n=entries.filter(e=>e.fecha===d.iso&&(e.trabajoId||e.progId)).length+pg.nopuede.filter(x=>x.fecha===d.iso).length;return `<div class="pg-day ${d.iso===pg.dia?'on':''}" data-a="dia" data-v="${d.iso}"><small>${d.dow}</small><b>${d.n}</b><i>${n?n+' cargados':''}</i></div>`;}).join('');
+  const L=pgLista(), P=pgPool();
+  const rows=L.map(t=>{
+    const on=pg.sel.has(t.id), isNp=!!pg.np[t.id], sb=pgSibs(t);
+    const rs=isNp?'':`<select class="pg-rsel" data-a="rsel" data-id="${t.id}"><option value="">Cuadrilla…</option>${config.cuadrillas.map(c=>`<option value="${c.id}" ${pgCuadDe(t.id)===c.id?'selected':''}>${c.label}</option>`).join('')}</select>`;
+    const npb=isNp?`<div class="pg-box pg-box-np"><label>Motivo por el que no se puede hacer</label><select data-a="mo" data-id="${t.id}"><option value="">Elegir motivo…</option>${PG_MOTIVOS.map(m=>`<option ${pg.np[t.id].motivo===m?'selected':''}>${m}</option>`).join('')}</select>${pg.np[t.id].motivo&&pg.np[t.id].motivo.indexOf('Otro')===0?`<input type="text" data-a="de" data-id="${t.id}" placeholder="Escribí el motivo…" value="${esc(pg.np[t.id].detalle||'')}">`:''}<label style="display:flex;gap:7px;align-items:center;font-weight:600;cursor:pointer;margin:0;"><input type="checkbox" data-a="st" data-id="${t.id}" ${pg.np[t.id].stat?'checked':''} style="width:auto;"> 📊 Sumar a la estadística</label></div>`:'';
+    return `<div class="pg-item ${on?'sel':''} ${isNp?'np':''}" data-a="tk" data-id="${t.id}"><div class="pg-tk">${on?'✓':(isNp?'🚫':'')}</div><div style="flex:1;min-width:0;"><div class="pg-d">${esc(t.d)}</div><div class="pg-q">${t.barrio?`<span class="pg-badge" style="background:#e6f4ea;color:#1e6b3a;">${esc(t.barrio)}</span>`:''}${sb.length?`<span class="pg-badge" style="background:#fff3cd;color:#7a5c00;">🔗 + ${esc(sb.join(' + '))}</span>`:''}${t.central?'<span class="pg-badge" style="background:#e6f6fb;color:#0a7c9b;">Central</span>':''}<span class="pg-badge">${esc(t.tipo)}</span>${esc(t.q)}${t.obs?' · '+esc(t.obs):''}</div>${rs}<input type="text" class="pg-obs" data-a="ob" data-id="${t.id}" placeholder="📝 Observaciones (opcional)" value="${esc(pg.obsT[t.id]||'')}"><button class="pg-bnp ${isNp?'on':''}" data-a="np" data-id="${t.id}">🚫 ${isNp?'No se puede hacer (quitar)':'No se puede hacer…'}</button> <button class="pg-bnp" style="border-color:#2c5f8a;color:#2c5f8a;" data-a="ed" data-id="${t.id}">✏️ Editar</button>${npb}${pg.edId===t.id?pgEditPanel():''}</div></div>`;}).join('');
+  const tiposFil=['',...PG_TIPOS].map(t=>`<span class="${pg.ft===t?'on':''}" data-a="ft" data-v="${esc(t)}">${t||'Todos'}</span>`).join('');
+  const prog=entries.filter(e=>e.trabajoId||e.progId).length, nn=pg.nopuede.length, cont=pg.nopuede.filter(x=>x.stat).length;
+  const porM={}; pg.nopuede.filter(x=>x.stat).forEach(x=>{const k=x.motivo.split(' (')[0];porM[k]=(porM[k]||0)+1;});
+  const max=Math.max(1,...Object.values(porM));
+  const barras=Object.keys(porM).sort((a,b)=>porM[b]-porM[a]).map(k=>`<div class="pg-mbar"><div class="t">${esc(k)}</div><div class="b"><i style="width:${porM[k]/max*100}%"></i></div><div class="n">${porM[k]}</div></div>`).join('')||'<div class="pg-vacio">Sin datos todavía.</div>';
+  panel.innerHTML=`<div class="pg-wrap">
+    <div class="card"><div class="card-title">1 · ¿Para qué día?</div><div class="pg-days">${dayBtns}</div><div style="margin-top:10px;font-size:12px;font-weight:700;color:var(--azul);">Cargado · ${fd(pg.dia)}</div>${pgChipsDia()}</div>
+    ${pgAddCard()}
+    <div class="card"><div class="card-title">2 · Buscá y tildá (${P.length} pendientes)</div>
+      <input type="text" id="pg-busq" data-a="busq" placeholder="🔍 Buscar dirección, barrio, tipo u observación…" value="${esc(pg.q)}">
+      <div class="pg-fil">${tiposFil}</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px;"><button class="btn btn-o" data-a="selall" style="padding:6px 11px;font-size:12.5px;">☑ Tildar todos (${L.length})</button><select data-a="bulk" style="width:auto;font-size:12.5px;padding:6px 8px;"><option value="">Asignar tildados a…</option>${config.cuadrillas.map(c=>`<option value="${c.id}">${c.label}</option>`).join('')}</select></div>
+      ${rows||'<div class="pg-vacio">No hay trabajos con ese filtro.</div>'}
+    </div>
+    <div class="card"><div class="card-title">📊 Estadística</div>
+      <div class="pg-stat"><div><b>${prog}</b><span>Programados</span></div><div><b>${nn}</b><span>No se pudo</span></div><div><b>${cont}</b><span>Cuentan en estad.</span></div></div>
+      <div style="font-size:12px;font-weight:700;color:var(--azul);margin-bottom:4px;">Motivos de "no se puede hacer"</div>${barras}</div>
+  </div>`;
+  const nP=pg.sel.size, nN=Object.keys(pg.np).length;
+  const faltaC=[...pg.sel].some(id=>!pgCuadDe(id)), faltaM=Object.values(pg.np).some(x=>!x.motivo||(x.motivo.indexOf('Otro')===0&&!(x.detalle||'').trim()));
+  let txt='Tildá trabajos para programar', dis=true;
+  if(nP||nN){ if(faltaC) txt='Falta elegir cuadrilla en alguno'; else if(faltaM) txt='Falta el motivo en "No se puede hacer"'; else { dis=false; txt='✓ '+[nP?`Programar ${nP}`:'',nN?`Registrar ${nN} "no se puede"`:''].filter(Boolean).join(' + ')+' · '+fd(pg.dia); } }
+  const bar=document.getElementById('pg-bar'); bar.innerHTML=`<button class="btn btn-s" data-a="ok" ${dis||pg.busy?'disabled':''}>${txt}</button>`;
+}
+function pgDetTipos(s){ const x=s.toLowerCase(); const R=[['Bacheo',/bache/],['Sellado de juntas',/sellad|junta/],['Albañilería',/rampa|vereda|alba[ñn]il|cord[oó]n/],['Fresadora',/fresad/],['Terminadora',/terminadora|capa final/],['Adoquinado',/adoquin/]]; const r=[]; R.forEach(([t,re])=>{const m=x.search(re); if(m>=0) r.push([m,t]);}); r.sort((a,b)=>a[0]-b[0]); return r.map(a=>a[1]); }
+function pgParse(txt){
+  let barrio='', sec=''; const out=[];
+  txt.split(/\r?\n/).forEach(raw=>{ const l=raw.trim(); if(!l) return;
+    const mb=l.match(/^\*+\s*(.+?)\s*\*+$/); if(mb){ barrio=mb[1]; sec=''; return; }
+    const mi=l.match(/^\d+\s*[.)\-–]\s*(.+)$/);
+    if(mi){ const body=mi[1]; let d=body, q=''; const k=body.search(/\s[-–—]\s/); if(k>=0){ d=body.slice(0,k).trim(); q=body.slice(k).replace(/^\s[-–—]\s*/,'').trim(); }
+      let tipos=pgDetTipos(q); if(!tipos.length && sec) tipos=[sec]; out.push({d,q,barrio,tipos}); return; }
+    const t=pgDetTipos(l); if(t.length) sec=t[0];
+  });
+  return out;
+}
+async function pgOk(){
+  if(pg.busy) return; pg.busy=true; pgRender();
+  const P=pgPool(); const ids=[...pg.sel];
+  try{
+    const progIds=new Set();
+    for(const id of ids){
+      const t=P.find(x=>x.id===id); if(!t) continue;
+      const cu=pgCuadDe(id); const sb=pgSibs(t);
+      const obsT=(pg.obsT[id]||'').trim();
+      const o={ fecha:pg.dia, cuadrilla:cu, direccion:t.d, calle:t.d, entre1:'', entre2:'',
+        coordsCalle:(t.lat!=null&&t.lon!=null)?{lat:t.lat,lng:t.lon}:null, coordsEntre1:null, coordsEntre2:null,
+        estado:'pendiente', terminado:false,
+        observaciones:[t.q,t.obs,obsT].filter(Boolean).join(' · '),
+        creadoPor: currentUser?currentUser.email:'', creadoEn: serverTimestamp() };
+      if(t.central) o.trabajoId=t.id; else { o.progId=t.id; o.progTipo=t.tipo; o.progQ=t.q; o.progObs=t.obs||''; if(t.grupo) o.progGrupo=t.grupo; progIds.add(t.id); }
+      if(t.barrio) o.barrio=t.barrio;
+      if(sb.length) o.tambien=sb.join(' + ');
+      await addDoc(collection(db,'planificacion_entries'), o);
+      logActividad('Programó', `${cu} · ${t.d} (${fd(pg.dia)})`);
+    }
+    pg.pool = pg.pool.filter(x=>!progIds.has(x.id));
+    const npIds=Object.keys(pg.np);
+    npIds.forEach(id=>{ const t=P.find(x=>x.id===id); if(!t) return; const n=pg.np[id];
+      pg.nopuede.push({id:t.id,d:t.d,q:t.q,tipo:t.tipo,barrio:t.barrio||'',obs:t.obs||'',central:!!t.central,lat:t.lat??null,lon:t.lon??null,grupo:t.grupo||'',fecha:pg.dia,motivo:n.motivo,detalle:n.detalle||'',stat:!!n.stat,nota:(pg.obsT[id]||'').trim()});
+      pg.pool = pg.pool.filter(x=>x.id!==id); });
+    await pgGuardar();
+    toast(`✓ ${ids.length?ids.length+' programado'+(ids.length>1?'s':''):''}${ids.length&&npIds.length?' · ':''}${npIds.length?npIds.length+' "no se puede"':''} · ${fd(pg.dia)}`);
+    pg.sel.clear(); pg.np={}; pg.obsT={};
+  }catch(err){ console.error(err); toast('No se pudo guardar (revisá la conexión)'); }
+  pg.busy=false; pgRender();
+}
+async function pgAccion(a, el, ev){
+  const id=el.dataset.id, v=el.dataset.v;
+  switch(a){
+    case 'dia': pg.dia=v; return pgRender();
+    case 'ft': pg.ft=v; return pgRender();
+    case 'tk': if(ev.target.closest('select,input,textarea,button,.pg-box')) return; if(pg.np[id]) return; pg.sel.has(id)?pg.sel.delete(id):pg.sel.add(id); return pgRender();
+    case 'np': if(pg.np[id]) delete pg.np[id]; else { pg.np[id]={motivo:'',detalle:'',stat:true}; pg.sel.delete(id); } return pgRender();
+    case 'selall': { const ids=pgLista().filter(t=>!pg.np[t.id]).map(t=>t.id); const all=ids.every(i=>pg.sel.has(i)); ids.forEach(i=>all?pg.sel.delete(i):pg.sel.add(i)); return pgRender(); }
+    case 'addopen': pg.addOpen=true; pgRender(); { const e=document.getElementById('pg-nd'); if(e) e.focus(); } return;
+    case 'addcan': pg.addOpen=false; return pgRender();
+    case 'addok': { const d=pg.addD; if(!d.d.trim()){ toast('⚠ Falta la dirección'); return; }
+      const t={id:pgNuevoId(), d:d.d.trim(), q:d.q.trim()||'(sin detalle)', tipo:d.tipo, barrio:'', obs:d.obs.trim()}; pg.pool.push(t);
+      try{ await pgGuardar(); }catch(err){ console.error(err); toast('No se pudo guardar'); }
+      pg.sel.add(t.id); pg.q=''; pg.ft=''; pg.addOpen=false; pg.addD={d:'',q:'',tipo:'Bacheo',obs:''}; toast('✓ Agregada y tildada · elegí la cuadrilla'); pgRender();
+      const row=document.querySelector('#panel-programacion [data-id="'+t.id+'"]'); if(row) row.scrollIntoView({block:'center'}); return; }
+    case 'pasteopen': pg.pasteOpen=true; pg.parsed=null; return pgRender();
+    case 'pcan': pg.pasteOpen=false; pg.pasteText=''; return pgRender();
+    case 'pread': { const r=pgParse(pg.pasteText); if(!r.length){ toast('⚠ No encontré direcciones numeradas'); return; } pg.parsed=r; return pgRender(); }
+    case 'pback': pg.parsed=null; return pgRender();
+    case 'pt': { const r=pg.parsed[+el.dataset.i], t=el.dataset.t; r.tipos = r.tipos.includes(t) ? r.tipos.filter(x=>x!==t) : PG_TIPOS.filter(x=>r.tipos.includes(x)||x===t); return pgRender(); }
+    case 'pdel': pg.parsed.splice(+el.dataset.i,1); return pgRender();
+    case 'pok': { let n=0,k=0,bar=''; pg.parsed.forEach(r=>{ const g=r.tipos.length>1?pgNuevoId():''; r.tipos.forEach(tp=>{ const t={id:pgNuevoId(), d:r.d.trim(), q:r.q.trim()||'(sin detalle)', tipo:tp, barrio:r.barrio||'', obs:''}; if(g) t.grupo=g; pg.pool.push(t); k++; }); n++; bar=r.barrio||bar; });
+      try{ await pgGuardar(); }catch(err){ console.error(err); toast('No se pudo guardar'); return; }
+      pg.pasteOpen=false; pg.parsed=null; pg.pasteText=''; pg.q=bar; pg.ft=''; toast(`✓ ${n} direcciones agregadas (${k} trabajos)`); return pgRender(); }
+    case 'ed': if(pg.edId===id) pg.edId=null; else { const t=pgPool().find(x=>x.id===id); pg.edId=id; pg.edD={d:t.d,q:t.q,tipo:t.tipo}; } return pgRender();
+    case 'edno': pg.edId=null; return pgRender();
+    case 'edok': case 'edaddx': { const t=pg.pool.find(x=>x.id===pg.edId);
+      if(!t){ toast('Este trabajo viene de la Central: se edita allá'); pg.edId=null; return pgRender(); }
+      t.d=pg.edD.d.trim()||t.d; t.q=pg.edD.q.trim(); t.tipo=pg.edD.tipo;
+      if(a==='edaddx'){ const x=document.querySelector('#panel-programacion [data-a="edx"]').value; if(!x){ toast('⚠ Elegí qué otra intervención'); return; } if(!t.grupo) t.grupo=pgNuevoId(); pg.pool.push({id:pgNuevoId(), d:t.d, q:'Después de '+t.tipo.toLowerCase(), tipo:x, barrio:t.barrio||'', obs:'', grupo:t.grupo}); toast('✓ Sumada: '+x); }
+      else { pg.edId=null; toast('✓ Trabajo actualizado'); }
+      try{ await pgGuardar(); }catch(err){ console.error(err); toast('No se pudo guardar'); } return pgRender(); }
+    case 'un': { const e=entries.find(x=>x.id===id); if(!e) return;
+      if(e.progId){ pg.pool.push({id:e.progId, d:e.direccion, q:e.progQ||'', tipo:e.progTipo||'Bacheo', barrio:e.barrio||'', obs:e.progObs||'', grupo:e.progGrupo||''}); try{ await pgGuardar(); }catch(err){ console.error(err); } }
+      try{ await deleteDoc(doc(db,'planificacion_entries',id)); toast('Quitado: vuelve a pendientes'); }catch(err){ console.error(err); toast('No se pudo quitar'); }
+      if(e.trabajoId){ await pgInit(); } return pgRender(); }
+    case 'unn': { const x=pg.nopuede.find(n=>n.id===id); if(!x) return; pg.nopuede=pg.nopuede.filter(n=>n.id!==id);
+      if(!x.central) pg.pool.push({id:x.id,d:x.d,q:x.q,tipo:x.tipo,barrio:x.barrio||'',obs:x.obs||'',grupo:x.grupo||''});
+      try{ await pgGuardar(); }catch(err){ console.error(err); } return pgRender(); }
+    case 'ok': return pgOk();
+  }
+}
+function pgInput(a, el){
+  const id=el.dataset.id, i=+el.dataset.i;
+  switch(a){
+    case 'busq': { pg.q=el.value; const p=el.selectionStart; pgRender(); const n=document.getElementById('pg-busq'); if(n){ n.focus(); n.setSelectionRange(p,p); } return; }
+    case 'ob': pg.obsT[id]=el.value; return;
+    case 'de': pg.np[id].detalle=el.value; pgRenderBar(); return;
+    case 'nd': pg.addD.d=el.value; return; case 'nq': pg.addD.q=el.value; return; case 'no': pg.addD.obs=el.value; return;
+    case 'ptxt': pg.pasteText=el.value; return;
+    case 'pd': pg.parsed[i].d=el.value; return; case 'pq': pg.parsed[i].q=el.value; return;
+    case 'edd': pg.edD.d=el.value; return; case 'edq': pg.edD.q=el.value; return;
+  }
+}
+function pgRenderBar(){ const keep=document.activeElement; const pos=keep&&keep.selectionStart; pgRender(); if(keep&&keep.dataset&&keep.dataset.a==='de'){ const n=document.querySelector('#panel-programacion [data-a="de"][data-id="'+keep.dataset.id+'"]'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos);}catch(e){} } } }
+function pgChange(a, el){
+  const id=el.dataset.id;
+  switch(a){
+    case 'rsel': pg.selC[id]=el.value; if(el.value) pg.sel.add(id); return pgRender();
+    case 'mo': pg.np[id].motivo=el.value; return pgRender();
+    case 'st': pg.np[id].stat=el.checked; return;
+    case 'nt': pg.addD.tipo=el.value; return;
+    case 'edt': pg.edD.tipo=el.value; return pgRender();
+    case 'bulk': { const v=el.value; if(!v) return; [...pg.sel].forEach(i=>pg.selC[i]=v); toast('✓ '+pg.sel.size+' tildados → '+gc(v).label); return pgRender(); }
+  }
+}
+(function pgBind(){
+  const panel=document.getElementById('panel-programacion'), bar=document.getElementById('pg-bar');
+  const click=ev=>{ const el=ev.target.closest('[data-a]'); if(!el) return; if(el.tagName==='SELECT'||el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&el.type!=='button')) return; pgAccion(el.dataset.a, el, ev); };
+  panel.addEventListener('click', click); bar.addEventListener('click', click);
+  panel.addEventListener('input', ev=>{ const el=ev.target.closest('[data-a]'); if(el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA')) pgInput(el.dataset.a, el); });
+  panel.addEventListener('change', ev=>{ const el=ev.target.closest('[data-a]'); if(el && (el.tagName==='SELECT'||(el.tagName==='INPUT'&&el.type==='checkbox'))) pgChange(el.dataset.a, el); });
+})();
+
 // ── DÍA DE LLUVIA (marca entries como "climático" → se muestran como "Preventivo N") ──
 function abrirModalLluvia(){
   const fechaEl = document.getElementById('fil-fecha');
@@ -2796,6 +3052,7 @@ function renderTable(){
       if(e.material) tags+=`<br><span style="font-size:11px;color:#444;">🧪 ${e.material}</span>`;
       if(e.observaciones) tags+=`<br><span style="font-size:11px;color:#1e40af;">📝 ${e.observaciones}</span>`;
       if(e.derivadoA) tags+=`<br><span style="font-size:11px;color:#7c3aed;">➡️ derivado a ${e.derivadoA}</span>`;
+      if(e.tambien) tags+=`<br><span style="font-size:11px;color:#7a5c00;">🔗 también: ${esc(e.tambien)}</span>`;
       return `
       <tr class="${estado==='terminada'?'done':''}">
         <td>${fd(e.fecha)}</td>
@@ -2841,6 +3098,7 @@ function hojaFila(e,i){
   const antId=e.derivadoDe||e.sigueDe;
   const ant=antId?entries.find(x=>x.id===antId):null;
   if(ant) t.push(['via','🔗 Viene de '+(typeof dispCuadrilla==='function'?dispCuadrilla(ant):ant.cuadrilla)+(ant.estado==='terminada'?' (terminó '+hjFecha(ant.fecha)+')':' ('+hjFecha(ant.fecha)+')')]);
+  if(e.tambien) t.push(['via','🔗 También: '+e.tambien]);
   if(e.observaciones) t.push(['obs','📝 '+e.observaciones]);
   return `<div class="hj-row">
     <div class="hj-top"><div class="hj-pin">${i+1}</div>
@@ -3537,9 +3795,11 @@ function showPanel(name){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('panel-'+name).classList.add('active');
-  const idx={carga:0,verificar:1,hojas:2,escombros:3,controlruta:4,ruta:5,enviar:6,mapa_semanal:7,informe:8,detallado:9,config:10};
+  const idx={carga:0,verificar:1,programacion:2,hojas:3,escombros:4,controlruta:5,ruta:6,enviar:7,mapa_semanal:8,informe:9,detallado:10,config:11};
   const el=document.getElementById('tab-'+name) || document.querySelectorAll('.tab')[idx[name]];
   if(el) el.classList.add('active');
+  document.getElementById('pg-bar').style.display = name==='programacion' ? 'flex' : 'none';
+  if(name==='programacion') pgInit();
   if(name==='hojas') renderHojas();
   if(name==='escombros') { escombrosSetSemana(); renderEscombros(); }
   if(name==='controlruta') crRender();
@@ -3644,6 +3904,7 @@ function iniciarSyncEntries(){
   unsubEntries = onSnapshot(q, snap=>{
     entries = snap.docs.map(d=>({ id:d.id, ...d.data() }));
     renderTable(); renderHojas(); renderRuta(); renderEnviar();
+    { const pp=document.getElementById('panel-programacion'), ae=document.activeElement; if(pp && pp.classList.contains('active') && pg.loaded && !(ae && pp.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) pgRender(); }
     actualizarEstadoSync('✓ Sincronizado');
   }, err=>{
     console.error(err);

@@ -1324,6 +1324,21 @@ table.cr-control.cr-tight .cr-num-pin{width:14px;height:14px;font-size:8px;margi
   </div>
 </div>
 
+<div class="modal-overlay" id="modalNoPudo">
+  <div class="modal-box">
+    <h3>🚫 No se pudo hacer</h3>
+    <div class="meta" id="npDir"></div>
+    <label>Motivo</label>
+    <select id="npMotivo" onchange="npCambioMotivo()"></select>
+    <div id="npDetalleWrap" style="display:none;margin-top:8px;"><label>Escribí el motivo</label><input type="text" id="npDetalle" placeholder="Motivo…"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer;"><input type="checkbox" id="npStat" checked style="width:auto;"> 📊 Sumar a la estadística</label>
+    <div class="btn-row">
+      <button class="btn btn-o" onclick="cerrarNoPudo()">Cancelar</button>
+      <button class="btn btn-p" onclick="confirmarNoPudo()">Guardar</button>
+    </div>
+  </div>
+</div>
+
 
 <div class="modal-overlay" id="modalDupCalle">
   <div class="modal-box">
@@ -2203,6 +2218,19 @@ function pgPasteCard(){
   `<div style="display:flex;gap:8px;margin-top:10px;"><button class="btn btn-s" data-a="pok" style="flex:1;justify-content:center;" ${bad||!pg.parsed.length?'disabled':''}>Agregar ${pg.parsed.length} direcciones (${n2} trabajos)</button><button class="btn btn-o" data-a="pback">← Texto</button></div></div>`;
 }
 function pgEditPanel(){ const d=pg.edD; return `<div class="pg-box" style="border-color:#2c5f8a;"><label>Dirección</label><input type="text" data-a="edd" value="${esc(d.d)}"><label>Qué hay que hacer</label><input type="text" data-a="edq" value="${esc(d.q)}"><label>Tipo de este trabajo</label><select data-a="edt">${PG_TIPOS.map(x=>`<option ${d.tipo===x?'selected':''}>${x}</option>`).join('')}</select><label>¿Necesita otra intervención en la misma dirección?</label><div style="display:flex;gap:6px;margin-bottom:6px;"><select data-a="edx"><option value="">Elegir… (ej: Sellado de juntas)</option>${PG_TIPOS.filter(x=>x!==d.tipo).map(x=>`<option>${x}</option>`).join('')}</select><button class="btn btn-o" data-a="edaddx" style="white-space:nowrap;">➕ Sumar</button></div><div style="display:flex;gap:8px;"><button class="btn btn-s" data-a="edok" style="flex:1;justify-content:center;">Guardar</button><button class="btn btn-o" data-a="edno">Cerrar</button></div></div>`; }
+function pgSeg(){
+  const L=entries.filter(e=>e.fecha===pg.dia); if(!L.length) return '';
+  const est=e=>{ if(e.continuaEn) return 'reprog'; if(e.noSePudo) return 'nopudo'; if(e.derivadoA) return 'deriv'; const x=e.estado||(e.terminado?'terminada':'pendiente'); return x==='terminada'?'term':(x==='incompleta'?'falta':'ejec'); };
+  const ET={term:['✓ Terminó','#dcfce7','#166534'],falta:['⚠️ Falta terminar','#ffedd5','#9a3412'],ejec:['⏳ En ejecución','#fff3cd','#7a5c00'],reprog:['📅 Reprogramado','#e0e7ff','#3730a3'],deriv:['➡️ Derivado','#f3e8ff','#6b21a8'],nopudo:['🚫 No se pudo','#fde2e0','#9b2c20']};
+  const n=k=>L.filter(e=>est(e)===k).length;
+  const ord=L.slice().sort((a,b)=>String(a.cuadrilla).localeCompare(String(b.cuadrilla)));
+  const rows=ord.map(e=>{ const k=est(e), t=ET[k];
+    const np = e.noSePudo ? ' · 🚫 '+esc(e.noSePudo.motivo.indexOf('Otro')===0&&e.noSePudo.detalle ? e.noSePudo.detalle : e.noSePudo.motivo.split(' (')[0]) : '';
+    const nota = (k==='reprog' ? ' · pasó al <b>'+pgFd(e.continuaEn)+'</b>' : (k==='deriv' ? ' · a '+esc(e.derivadoA) : ''))+np;
+    return `<div style="display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid #eef1f5;"><div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:14.5px;">${esc(e.direccion)}</div><div style="font-size:12px;color:#556;">${esc(gc(e.cuadrilla).label)}${e.reprogramadoDe?' · <b style="color:#2c5f8a;">🔁 viene reprogramado</b>':''}${nota}</div></div><span style="background:${t[1]};color:${t[2]};border-radius:10px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap;">${t[0]}</span></div>`; }).join('');
+  return `<div class="card"><div class="card-title">📌 Seguimiento de ${fd(pg.dia)} <span style="font-weight:400;text-transform:none;color:#778;">(se actualiza solo desde Carga)</span></div>
+    <div class="pg-stat"><div><b style="color:#166534;">${n('term')}</b><span>Terminaron</span></div><div><b style="color:#9a3412;">${n('falta')}</b><span>Faltan terminar</span></div><div><b style="color:#3730a3;">${n('reprog')}</b><span>Reprogramados</span></div><div><b style="color:#9b2c20;">${n('nopudo')}</b><span>No se pudo</span></div><div><b>${n('ejec')}</b><span>En ejecución</span></div></div>${rows}</div>`;
+}
 function pgRender(){
   const panel=document.getElementById('panel-programacion'); if(!panel || !pg.loaded) return;
   const dias=pgDias();
@@ -2214,12 +2242,14 @@ function pgRender(){
     const npb=isNp?`<div class="pg-box pg-box-np"><label>Motivo por el que no se puede hacer</label><select data-a="mo" data-id="${t.id}"><option value="">Elegir motivo…</option>${PG_MOTIVOS.map(m=>`<option ${pg.np[t.id].motivo===m?'selected':''}>${m}</option>`).join('')}</select>${pg.np[t.id].motivo&&pg.np[t.id].motivo.indexOf('Otro')===0?`<input type="text" data-a="de" data-id="${t.id}" placeholder="Escribí el motivo…" value="${esc(pg.np[t.id].detalle||'')}">`:''}<label style="display:flex;gap:7px;align-items:center;font-weight:600;cursor:pointer;margin:0;"><input type="checkbox" data-a="st" data-id="${t.id}" ${pg.np[t.id].stat?'checked':''} style="width:auto;"> 📊 Sumar a la estadística</label></div>`:'';
     return `<div class="pg-item ${on?'sel':''} ${isNp?'np':''}" data-a="tk" data-id="${t.id}"><div class="pg-tk">${on?'✓':(isNp?'🚫':'')}</div><div style="flex:1;min-width:0;"><div class="pg-d">${esc(t.d)}</div><div class="pg-q">${t.barrio?`<span class="pg-badge" style="background:#e6f4ea;color:#1e6b3a;">${esc(t.barrio)}</span>`:''}${sb.length?`<span class="pg-badge" style="background:#fff3cd;color:#7a5c00;">🔗 + ${esc(sb.join(' + '))}</span>`:''}${t.central?'<span class="pg-badge" style="background:#e6f6fb;color:#0a7c9b;">Central</span>':''}<span class="pg-badge">${esc(t.tipo)}</span>${esc(t.q)}${t.obs?' · '+esc(t.obs):''}</div>${rs}<input type="text" class="pg-obs" data-a="ob" data-id="${t.id}" placeholder="📝 Observaciones (opcional)" value="${esc(pg.obsT[t.id]||'')}"><button class="pg-bnp ${isNp?'on':''}" data-a="np" data-id="${t.id}">🚫 ${isNp?'No se puede hacer (quitar)':'No se puede hacer…'}</button> <button class="pg-bnp" style="border-color:#2c5f8a;color:#2c5f8a;" data-a="ed" data-id="${t.id}">✏️ Editar</button>${npb}${pg.edId===t.id?pgEditPanel():''}</div></div>`;}).join('');
   const tiposFil=['',...PG_TIPOS].map(t=>`<span class="${pg.ft===t?'on':''}" data-a="ft" data-v="${esc(t)}">${t||'Todos'}</span>`).join('');
-  const prog=entries.filter(e=>e.trabajoId||e.progId).length, nn=pg.nopuede.length, cont=pg.nopuede.filter(x=>x.stat).length;
-  const porM={}; pg.nopuede.filter(x=>x.stat).forEach(x=>{const k=x.motivo.split(' (')[0];porM[k]=(porM[k]||0)+1;});
+  const enp=entries.filter(e=>e.noSePudo);
+  const prog=entries.filter(e=>e.trabajoId||e.progId).length, nn=pg.nopuede.length+enp.length, cont=pg.nopuede.filter(x=>x.stat).length+enp.filter(e=>e.noSePudo.stat).length;
+  const porM={}; pg.nopuede.filter(x=>x.stat).forEach(x=>{const k=x.motivo.split(' (')[0];porM[k]=(porM[k]||0)+1;}); enp.filter(e=>e.noSePudo.stat).forEach(e=>{const k=e.noSePudo.motivo.split(' (')[0];porM[k]=(porM[k]||0)+1;});
   const max=Math.max(1,...Object.values(porM));
   const barras=Object.keys(porM).sort((a,b)=>porM[b]-porM[a]).map(k=>`<div class="pg-mbar"><div class="t">${esc(k)}</div><div class="b"><i style="width:${porM[k]/max*100}%"></i></div><div class="n">${porM[k]}</div></div>`).join('')||'<div class="pg-vacio">Sin datos todavía.</div>';
   panel.innerHTML=`<div class="pg-wrap">
     <div class="card"><div class="card-title">1 · ¿Para qué día?</div><div class="pg-days">${dayBtns}</div><div style="margin-top:10px;font-size:12px;font-weight:700;color:var(--azul);">Cargado · ${fd(pg.dia)}</div>${pgChipsDia()}</div>
+    ${pgSeg()}
     ${pgAddCard()}
     <div class="card"><div class="card-title">2 · Buscá y tildá (${P.length} pendientes)</div>
       <input type="text" id="pg-busq" data-a="busq" placeholder="🔍 Buscar dirección, barrio, tipo u observación…" value="${esc(pg.q)}">
@@ -2353,6 +2383,35 @@ function pgChange(a, el){
   panel.addEventListener('input', ev=>{ const el=ev.target.closest('[data-a]'); if(el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA')) pgInput(el.dataset.a, el); });
   panel.addEventListener('change', ev=>{ const el=ev.target.closest('[data-a]'); if(el && (el.tagName==='SELECT'||(el.tagName==='INPUT'&&el.type==='checkbox'))) pgChange(el.dataset.a, el); });
 })();
+
+// ── NO SE PUDO HACER (desde Carga › Registro; se ve en Programación y suma a la estadística) ──
+let _npId=null;
+function abrirNoPudo(id){
+  const e=entries.find(x=>x.id===id); if(!e) return; _npId=id;
+  document.getElementById('npDir').textContent=e.direccion;
+  document.getElementById('npMotivo').innerHTML='<option value="">Elegir motivo…</option>'+PG_MOTIVOS.map(m=>`<option>${esc(m)}</option>`).join('');
+  document.getElementById('npDetalle').value=''; document.getElementById('npDetalleWrap').style.display='none'; document.getElementById('npStat').checked=true;
+  document.getElementById('modalNoPudo').style.display='flex';
+}
+function npCambioMotivo(){ document.getElementById('npDetalleWrap').style.display = document.getElementById('npMotivo').value.indexOf('Otro')===0 ? 'block' : 'none'; }
+function cerrarNoPudo(){ document.getElementById('modalNoPudo').style.display='none'; }
+async function confirmarNoPudo(){
+  const e=entries.find(x=>x.id===_npId); if(!e){ cerrarNoPudo(); return; }
+  const motivo=document.getElementById('npMotivo').value, detalle=document.getElementById('npDetalle').value.trim();
+  if(!motivo){ toast('Elegí el motivo'); return; }
+  if(motivo.indexOf('Otro')===0 && !detalle){ toast('Escribí el motivo'); return; }
+  cerrarNoPudo();
+  try{
+    await updateDoc(doc(db,'planificacion_entries',e.id), { estado:'incompleta', terminado:false, noSePudo:{motivo, detalle, stat:document.getElementById('npStat').checked, fecha:today()} });
+    logActividad('No se pudo hacer', `${e.direccion} · ${motivo}`);
+    toast('🚫 Registrado: no se pudo hacer');
+  }catch(err){ console.error(err); toast('No se pudo guardar'); }
+}
+async function quitarNoPudo(id){
+  const e=entries.find(x=>x.id===id); if(!e) return;
+  try{ await updateDoc(doc(db,'planificacion_entries',id), { estado:'pendiente', terminado:false, noSePudo:null }); toast('Quitado: vuelve a En ejecución'); }
+  catch(err){ console.error(err); toast('No se pudo actualizar'); }
+}
 
 // ── DÍA DE LLUVIA (marca entries como "climático" → se muestran como "Preventivo N") ──
 function abrirModalLluvia(){
@@ -3053,6 +3112,7 @@ function renderTable(){
       if(e.observaciones) tags+=`<br><span style="font-size:11px;color:#1e40af;">📝 ${e.observaciones}</span>`;
       if(e.derivadoA) tags+=`<br><span style="font-size:11px;color:#7c3aed;">➡️ derivado a ${e.derivadoA}</span>`;
       if(e.tambien) tags+=`<br><span style="font-size:11px;color:#7a5c00;">🔗 también: ${esc(e.tambien)}</span>`;
+      if(e.noSePudo) tags+=`<br><span style="font-size:11px;color:#c0392b;font-weight:600;">🚫 No se pudo: ${esc(e.noSePudo.motivo)}${e.noSePudo.detalle?' — '+esc(e.noSePudo.detalle):''}</span>`;
       return `
       <tr class="${estado==='terminada'?'done':''}">
         <td>${fd(e.fecha)}</td>
@@ -3069,6 +3129,7 @@ function renderTable(){
         <td style="text-align:center">
           <button class="btn btn-o btn-sm" style="margin-bottom:4px;" onclick="editarEntrada('${e.id}')" title="Cambiar cuadrilla o dirección">✏️ Editar</button><br>
           <button class="btn btn-o btn-sm" style="margin-bottom:4px;" onclick="abrirDerivar('${e.id}')" title="Derivar esta dirección a otra cuadrilla">➡️ Derivar</button><br>
+          ${estado!=='terminada' ? (e.noSePudo ? `<button class="btn btn-o btn-sm" style="margin-bottom:4px;" onclick="quitarNoPudo('${e.id}')" title="Sacar la marca de no se pudo">↩ Quitar no se pudo</button><br>` : `<button class="btn btn-o btn-sm" style="margin-bottom:4px;color:#c0392b;border-color:#c0392b;" onclick="abrirNoPudo('${e.id}')" title="Registrar que no se pudo hacer (con motivo)">🚫 No se pudo</button><br>`) : ''}
           <button class="btn btn-d" onclick="deleteEntry('${e.id}')">✕</button>
         </td>
       </tr>`;
@@ -3083,6 +3144,7 @@ function renderTable(){
     <div class="sp">Total: <span>${statsList.length}</span></div>
     <div class="sp">Realizados: <span>${statsList.filter(e=>(e.estado||(e.terminado?'terminada':'pendiente'))==='terminada').length}</span></div>
     <div class="sp">Falta terminar: <span>${statsList.filter(e=>(e.estado||(e.terminado?'terminada':'pendiente'))==='incompleta').length}</span></div>
+    <div class="sp">No se pudo: <span>${statsList.filter(e=>e.noSePudo).length}</span></div>
     <div class="sp">Cuadrillas: <span>${[...new Set(statsList.map(e=>e.cuadrilla))].length}</span></div>`;
 }
 
@@ -4971,7 +5033,7 @@ Object.assign(window, {
   addEntry, clearAll, clearFil, clearForm, copyEnviar, copyResumenTerminados, copyResumenDia,
   deleteEntry, exportData, importData, onStreetInput, onStreetKey,
   renderEnviar, renderHojas, renderRuta, renderTable, resetAll, saveConfig,
-  selectSug, showPanel, cambiarEstado, reprogramarEntrada, cerrarModalReprog, confirmarReprog,
+  selectSug, showPanel, cambiarEstado, reprogramarEntrada, cerrarModalReprog, confirmarReprog, abrirNoPudo, npCambioMotivo, cerrarNoPudo, confirmarNoPudo, quitarNoPudo,
   mostrarModalSeguimiento, cerrarModalSeg, confirmarSeguimiento,
   infSetPeriodo, infPreview, infCopiarWA, infGenerarPDF,
   msCargarHTML, msPreFill, msExportarPDF, msCerrarModal, msConfirmarAgregar,

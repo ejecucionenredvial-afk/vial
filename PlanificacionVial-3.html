@@ -5123,7 +5123,7 @@ window.infGenerarPDF = infGenerarPDF;
 // Las fotos van a Drive (nombre: dirección_tipo_momento_fecha, igual que el SAT 2.0).
 // En Firestore solo queda el ID del archivo + una miniatura chica por foto.
 // Solo pasan al SAT 3.1 los trabajos Terminados con foto "Después"; el resto
-// queda como "avance" para el informe del día.
+// se guarda siempre como "despues" (así lo reconoce el Gestor de Obras); el estado del trabajo decide si pasa a la ficha.
 // ══════════════════════════════════════════════════════════════
 const PV3_CLIENT_ID = '204408939127-c82fskp7haajf524qgq2i6sa1kumirn7.apps.googleusercontent.com';
 const PV3_SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -5162,7 +5162,7 @@ function pv3Tipo(e){
   return 'Otro';
 }
 const pv3NoSat = e => pv3Tipo(e)==='Preparación de suelo';
-function pv3Mom(e,slot){ return slot==='antes' ? 'antes' : (pv3Est(e)==='terminada' ? 'despues' : 'avance'); }
+function pv3Mom(e,slot){ return slot==='antes' ? 'antes' : 'despues'; } // el Gestor de Obras solo reconoce antes/despues
 function pv3Name(e,mom){
   const dir = String(e.direccion||'sin direccion').replace(/[_\\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
   const [y,m,d] = String(e.fecha||today()).split('-');
@@ -5272,7 +5272,7 @@ async function pv3DriveSet(id, campos){
 const pv3Trash = id => pv3DriveSet(id, {trashed:true});
 function pv3Huerf(id){ try{ const l=JSON.parse(localStorage.getItem('pv3_huerf')||'[]'); if(!l.includes(id)){ l.push(id); localStorage.setItem('pv3_huerf', JSON.stringify(l)); } }catch(_){} }
 
-// ── Trabajo pendiente: subidas, renombres avance↔después, borrados que fallaron ──
+// ── Trabajo pendiente: subidas, renombres (fotos viejas "avance" → "despues"), borrados que fallaron ──
 function pv3Renombres(){
   return entries.filter(e=>{ const f=(e.fotos||{}).despues; return f && f.id && f.mom !== pv3Mom(e,'despues'); });
 }
@@ -5298,7 +5298,7 @@ async function pv3Flush(){
       logActividad('Foto '+mom, up.name);
       renderTable();
     }
-    // 2) renombrar "después" ↔ "avance" según el estado actual
+    // 2) fotos que quedaron como "avance" → renombrar a "despues"
     for(const e of pv3Renombres()){
       const f = e.fotos.despues, mom = pv3Mom(e,'despues'), name = pv3Name(e,mom);
       await pv3DriveSet(f.id, {name});
@@ -5363,8 +5363,8 @@ async function pv3OnFile(inp){
 function pv3Slot(e, slot, grande){
   const k = e.id+'|'+slot, f = (e.fotos||{})[slot], p = pv3P[k];
   const mom = f && f.mom ? f.mom : pv3Mom(e,slot);
-  const lbl = slot==='antes' ? 'Antes' : (mom==='despues' ? 'Después' : 'Avance');
-  const cls = slot==='antes' ? 'a' : (mom==='despues' ? 'd' : 'v');
+  const lbl = slot==='antes' ? 'Antes' : 'Después';
+  const cls = slot==='antes' ? 'a' : 'd';
   const th = p ? p.th : (f ? f.th : '');
   if(th){
     const src = (!p && f && grande) ? pv3Url(f,400) : th;
@@ -5403,7 +5403,7 @@ async function pv3LbRender(){
     <img src="${src}" ${onerr} alt="">
     <div class="nm">${esc(nombre)}</div>
     <div class="ac">
-      ${hayOtro?`<button class="btn btn-o" onclick="pv3Lb.slot='${otro}';pv3LbRender()">⇄ Ver ${otro==='antes'?'Antes':'Después/Avance'}</button>`:''}
+      ${hayOtro?`<button class="btn btn-o" onclick="pv3Lb.slot='${otro}';pv3LbRender()">⇄ Ver ${otro==='antes'?'Antes':'Después'}</button>`:''}
       <button class="btn btn-o" onclick="pv3Pick('${e.id}','${slot}')">🔄 Cambiar foto</button>
       ${pv3Rest()?'':`<button class="btn btn-o" style="color:#c0392b;border-color:#c0392b;" onclick="pv3Borrar('${e.id}','${slot}')">🗑 Eliminar</button>`}
       <button class="btn btn-p" onclick="pv3Cerrar()">Cerrar</button>
@@ -5501,7 +5501,7 @@ function pv3InfItem(e){
 function pv3InfPrint(){
   const lista = entries.filter(e=>e.fecha===pv3Dia), c = {ok:0,no:0,rp:0,fa:0,ej:0}; lista.forEach(e=>c[pv3Pill(e)[0]]++);
   const grupos = {}; lista.forEach(e=>{ (grupos[e.cuadrilla||'—'] = grupos[e.cuadrilla||'—']||[]).push(e); });
-  const img = (e,slot)=>{ const f=(e.fotos||{})[slot]; if(!f) return `<div class="ph vacio">${slot==='antes'?'ANTES':'DESPUÉS'}<br>sin foto</div>`; const mom=f.mom||pv3Mom(e,slot); return `<div class="ph"><img src="${pv3Url(f,800)}" onerror="this.onerror=null;this.src='${f.th}'"><b>${slot==='antes'?'ANTES':(mom==='despues'?'DESPUÉS':'AVANCE')}</b></div>`; };
+  const img = (e,slot)=>{ const f=(e.fotos||{})[slot]; if(!f) return `<div class="ph vacio">${slot==='antes'?'ANTES':'DESPUÉS'}<br>sin foto</div>`; const mom=f.mom||pv3Mom(e,slot); return `<div class="ph"><img src="${pv3Url(f,800)}" onerror="this.onerror=null;this.src='${f.th}'"><b>${slot==='antes'?'ANTES':'DESPUÉS'}</b></div>`; };
   const nota = e=>{ let n=''; if(e.noSePudo) n+=`<div class="n r">🚫 Motivo: ${esc(e.noSePudo.motivo)}${e.noSePudo.detalle?' — '+esc(e.noSePudo.detalle):''}</div>`; if(e.observaciones) n+=`<div class="n">Obs.: ${esc(e.observaciones)}</div>`; if(e.reprogramadoDe){ const o=entries.find(x=>x.id===e.reprogramadoDe); if(o) n+=`<div class="n">Continuación del ${fd(o.fecha)}</div>`; } if(e.continuaEn) n+=`<div class="n">Se retoma el ${fd(e.continuaEn)}</div>`; return n; };
   const cuerpo = Object.keys(grupos).sort().map(g=>`<h2>${esc(gc(g).label||g)}</h2>${grupos[g].map(e=>`<div class="it"><div class="t"><span>${esc(e.direccion)}</span><span class="p">${pv3Pill(e)[1]}</span></div>${nota(e)}<div class="fo">${img(e,'antes')}${img(e,'despues')}</div></div>`).join('')}`).join('');
   const w = window.open('', '_blank'); if(!w){ toast('El navegador bloqueó la ventana: permitila e intentá de nuevo'); return; }

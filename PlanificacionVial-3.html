@@ -5130,7 +5130,8 @@ function pv3Name(e,mom){
   const [y,m,d] = String(e.fecha||today()).split('-');
   return `${dir}_${PV3_ARCH[pv3Tipo(e)]||'otro'}_${mom}_${d}-${m}-${y}.jpg`;
 }
-const pv3Folder = () => pv3Sat.folder || localStorage.getItem('pv3_folder') || '';
+const PV3_CARPETA = '1DZEHgnqF1utFl8jxHUL1mUncvlDFrEVJ'; // carpeta de Drive de las fotos (la misma del SAT)
+const pv3Folder = () => pv3Sat.folder || localStorage.getItem('pv3_folder') || PV3_CARPETA;
 function pv3Tok(){ try{ const t=JSON.parse(sessionStorage.getItem('pv3_tok')||'null'); if(t && t.exp>Date.now()+60000) return t.v; }catch(_){} return ''; }
 const pv3Ficha = id => pv3Sat.fichas[id] || {};
 const pv3Bloq = e => !!pv3Ficha(e.id).cerrado && !pv3Admin();

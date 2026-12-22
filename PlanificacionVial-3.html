@@ -713,6 +713,12 @@ table.cr-control.cr-tight .cr-num-pin{width:14px;height:14px;font-size:8px;margi
 .pv3-fil span{border:1.5px solid #c8d4e0;border-radius:18px;padding:4px 11px;font-size:12px;cursor:pointer;background:#fff;color:#44566b;}
 .pv3-fil span.on{background:#1a3a5c;color:#fff;border-color:#1a3a5c;}
 
+.pv3-ro{display:inline-block;border-radius:10px;padding:4px 10px;font-size:12px;font-weight:800;white-space:nowrap;}
+.pv3-ro small{display:block;font-weight:600;font-size:9.5px;opacity:.75;}
+.pv3-modo{background:#e8f4ff;border:1px solid #b6d6f2;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#1d4e7a;margin:6px 0;}
+body.pv3-rf #tbl-body .estado-sel,body.pv3-rf #tbl-body td .btn,body.pv3-rf .pv3-acc,body.pv3-rf #tbl-body td:last-child{display:none!important;}
+body.pv3-rf #btn-clearall-carga{display:none!important;}
+
 </style>
 </head>
 <body>
@@ -773,7 +779,7 @@ table.cr-control.cr-tight .cr-num-pin{width:14px;height:14px;font-size:8px;margi
 
 <div class="pv3-ban" id="pv3-ban"></div>
 <div class="tabs">
-  <div class="tab active" onclick="showPanel('carga')">📋 Carga</div>
+  <div class="tab active" id="tab-carga" onclick="showPanel('carga')">📋 Carga</div>
   <div class="tab" id="tab-verificar" onclick="showPanel('verificar')" style="display:none;">🔎 Verificar Programación</div>
   <div class="tab" id="tab-programacion" onclick="showPanel('programacion')">📅 Programación</div>
   <div class="tab" onclick="showPanel('hojas')">🖨️ Hojas por Cuadrilla</div>
@@ -793,7 +799,7 @@ table.cr-control.cr-tight .cr-num-pin{width:14px;height:14px;font-size:8px;margi
 
 <!-- ── CARGA ── -->
 <div id="panel-carga" class="panel active">
-  <div class="card">
+  <div class="card" id="pv3-nueva">
     <div class="card-title">➕ Nueva Entrada</div>
     <div class="fg">
       <div><label>Fecha</label><input type="date" id="inp-fecha"></div>
@@ -886,12 +892,12 @@ table.cr-control.cr-tight .cr-num-pin{width:14px;height:14px;font-size:8px;margi
       </div>
     </div>
     <div id="stats-row" class="sr" style="margin-top:11px;"></div>
-    <div style="margin:10px 0 4px;display:flex;gap:8px;flex-wrap:wrap;">
+    <div id="pv3-resumen" style="margin:10px 0 4px;display:flex;gap:8px;flex-wrap:wrap;">
       <button class="btn btn-s" onclick="copyResumenDia()" style="background:#7c3aed;color:#fff;">📊 Resumen del día (WhatsApp)</button>
     </div>
     <div class="tw">
       <table>
-        <thead><tr><th>Fecha</th><th>Cuadrilla</th><th>Dirección</th><th style="text-align:center">Estado</th><th style="text-align:center">×</th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Cuadrilla</th><th>Dirección</th><th style="text-align:center">Estado</th><th class="pv3-acc" style="text-align:center">×</th></tr></thead>
         <tbody id="tbl-body"></tbody>
       </table>
       <div id="tbl-empty" class="es">Sin entradas. Usá el formulario de arriba para agregar.</div>
@@ -1675,6 +1681,7 @@ function buscarCargasPrevias(direccion){
 }
 
 async function addEntry(){
+  if(pv3Rest()){ toast('Tu rol solo permite subir fotos'); return; }
   const fecha=document.getElementById('inp-fecha').value;
   const cuadrilla=document.getElementById('inp-cuadrilla').value;
   const calle  = document.getElementById('inp-calle').value.trim();
@@ -1977,6 +1984,7 @@ window.clearForm = clearForm;
 function clearFil(){document.getElementById('fil-fecha').value='';document.getElementById('fil-cuadrilla').value='';document.getElementById('fil-buscar').value='';renderTable();}
 window.clearFil = clearFil;
 async function deleteEntry(id){
+  if(pv3Rest()){ toast('Tu rol solo permite subir fotos'); return; }
   if(!confirm('¿Eliminar esta entrada?')) return;
   try{
     const e0 = entries.find(x=>x.id===id);
@@ -2060,6 +2068,7 @@ async function confirmarSeguimiento(cuadrillaSig){
 window.confirmarSeguimiento = confirmarSeguimiento;
 
 async function cambiarEstado(id, nuevoEstado){
+  if(pv3Rest()){ toast('Tu rol solo permite subir fotos'); return; }
   const e=entries.find(e=>e.id===id);
   if(!e) return;
   if(!pv3PuedeEstado(e, nuevoEstado)){ renderTable(); return; }
@@ -2103,6 +2112,7 @@ async function cambiarEstado(id, nuevoEstado){
 // ── DERIVAR A OTRA CUADRILLA (manual, para cualquier entrada, incluso ya Terminada) ──
 let _derivarId = null;
 function abrirDerivar(id){
+  if(pv3Rest()){ toast('Tu rol solo permite subir fotos'); return; }
   const e = entries.find(e=>e.id===id);
   if(!e) return;
   _derivarId = id;
@@ -2454,6 +2464,7 @@ function pgChange(a, el){
 // ── NO SE PUDO HACER (desde Carga › Registro; se ve en Programación y suma a la estadística) ──
 let _npId=null;
 function abrirNoPudo(id){
+  if(pv3Rest()){ toast('Tu rol solo permite subir fotos'); return; }
   const e=entries.find(x=>x.id===id); if(!e) return; _npId=id;
   document.getElementById('npDir').textContent=e.direccion;
   document.getElementById('npMotivo').innerHTML='<option value="">Elegir motivo…</option>'+PG_MOTIVOS.map(m=>`<option>${esc(m)}</option>`).join('');
@@ -2475,6 +2486,7 @@ async function confirmarNoPudo(){
   }catch(err){ console.error(err); toast('No se pudo guardar'); }
 }
 async function quitarNoPudo(id){
+  if(pv3Rest()){ toast('Tu rol solo permite subir fotos'); return; }
   const e=entries.find(x=>x.id===id); if(!e) return;
   try{ await updateDoc(doc(db,'planificacion_entries',id), { estado:'pendiente', terminado:false, noSePudo:null }); toast('Quitado: vuelve a En ejecución'); }
   catch(err){ console.error(err); toast('No se pudo actualizar'); }
@@ -2529,6 +2541,7 @@ window.confirmarLluvia = confirmarLluvia;
 let _reprogId = null;
 
 function reprogramarEntrada(id){
+  if(pv3Rest()){ toast('Tu rol solo permite subir fotos'); return; }
   const e = entries.find(e=>e.id===id);
   if(!e) return;
   _reprogId = id;
@@ -2574,6 +2587,7 @@ window.confirmarReprog = confirmarReprog;
 let _editId = null;
 
 function editarEntrada(id){
+  if(pv3Rest()){ toast('Tu rol solo permite subir fotos'); return; }
   const e = entries.find(e=>e.id===id);
   if(!e) return;
   _editId = id;
@@ -3130,6 +3144,7 @@ async function dtGenerarPDF(){
 }
 window.dtGenerarPDF = dtGenerarPDF;
 async function clearAll(){
+  if(pv3Rest()){ toast('Tu rol solo permite subir fotos'); return; }
   if(!currentUser || currentUser.rol!=='admin'){ alert('Solo un admin puede borrar todas las entradas.'); return; }
   if(!confirm('¿Borrar TODAS las entradas? Esto las borra para TODO el equipo, no solo en esta PC.')) return;
   try{
@@ -3186,7 +3201,7 @@ function renderTable(){
         <td><span class="badge ${bc(e.cuadrilla)}">${etiqueta}</span></td>
         <td>${e.direccion}${tags}${e.continuaEn?`<br><span style="font-size:11px;color:#a07a1e;">→ continúa el ${fd(e.continuaEn)}</span>`:''}${e.reprogramadoDe?`<br><span style="font-size:11px;color:#2c5f8a;">📅 reprogramado</span>`:''}${pv3Celda(e)}</td>
         <td style="text-align:center">
-          <select class="estado-sel estado-${estado}" onchange="cambiarEstado('${e.id}', this.value)">
+          ${pv3Rest()?pv3EstRO(e,estado):''}<select class="estado-sel estado-${estado}" onchange="cambiarEstado('${e.id}', this.value)">
             <option value="pendiente" ${estado==='pendiente'?'selected':''}>⏳ En ejecución</option>
             <option value="incompleta" ${estado==='incompleta'?'selected':''}>⚠️ Falta terminar</option>
             <option value="terminada" ${estado==='terminada'?'selected':''}>✓ Terminada</option>
@@ -3921,6 +3936,7 @@ window.resetAll = resetAll;
 
 // ── NAVEGACIÓN ──
 function showPanel(name){
+  if(pv3Rest() && name!=='carga' && name!=='sat31') name='carga';
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('panel-'+name).classList.add('active');
@@ -4222,6 +4238,7 @@ function iniciarPanelAdmin(){
           <div style="display:flex;gap:6px;align-items:center;">
             <select id="rolNuevo-${d.id}" style="padding:5px 7px;border:1px solid var(--borde);border-radius:5px;font-size:12px;">
               <option value="usuario">usuario</option>
+              <option value="fotografico">responsable de registro fotográfico</option>
               <option value="admin">admin</option>
             </select>
             <button class="btn btn-s" onclick="aprobarUsuario('${d.id}')">✓ Aprobar</button>
@@ -4247,12 +4264,13 @@ function iniciarPanelAdmin(){
           <div style="display:flex;gap:6px;align-items:center;">
             <select id="rolEdit-${d.id}" style="padding:5px 7px;border:1px solid var(--borde);border-radius:5px;font-size:12px;">
               <option value="usuario" ${rolActual==='usuario'?'selected':''}>usuario</option>
+              <option value="fotografico" ${rolActual==='fotografico'?'selected':''}>responsable de registro fotográfico</option>
               <option value="admin" ${rolActual==='admin'?'selected':''}>admin</option>
             </select>
             <button class="btn btn-p btn-sm" onclick="guardarPermisosUsuario('${d.id}')">Guardar</button>
           </div>
         </div>
-        <div style="font-size:10.5px;color:#889;">${rolActual==='admin' ? 'Es admin: ve todos los módulos, el checklist de abajo no aplica.' : 'Módulos que puede ver:'}</div>
+        <div style="font-size:10.5px;color:#889;">${rolActual==='admin' ? 'Es admin: ve todos los módulos, el checklist de abajo no aplica.' : (rolActual==='fotografico' ? 'Responsable de registro fotográfico: tildá PlanificacionVial.html para que pueda entrar; solo ve Registro (sube/reemplaza fotos) y SAT 3.1 (solo lectura).' : 'Módulos que puede ver:')}</div>
         <div style="display:flex;flex-wrap:wrap;gap:5px;">${checklistModulos('modEdit', d.id, u.modulos)}</div>
       </div>`;
     }).join('');
@@ -4344,6 +4362,7 @@ function aplicarVisibilidadAdmin(){
   });
   const tabDet=document.getElementById('tab-detallado');
   if(tabDet) tabDet.style.display = esAdmin ? '' : 'none';
+  pv3AplicarRol();
 }
 
 // ══════════════════════════════════
@@ -4381,7 +4400,7 @@ onAuthStateChanged(auth, async (user)=>{
     }
 
     document.getElementById('authGate').style.display='none';
-    document.getElementById('hdrUsuario').textContent = `👤 ${currentUser.nombre}${currentUser.rol==='admin'?' (admin)':''}`;
+    document.getElementById('hdrUsuario').textContent = `👤 ${currentUser.nombre}${currentUser.rol==='admin'?' (admin)':(currentUser.rol==='fotografico'?' (registro fotográfico)':'')}`;
     aplicarVisibilidadAdmin();
     iniciarSyncEntries();
     chofIniciar();
@@ -5117,6 +5136,25 @@ let pv3Dia = null, pv3Mes = '', pv3Fil = 'todas', pv3Q = '';
 const pv3Norm = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const pv3Est = e => e.estado || (e.terminado ? 'terminada' : 'pendiente');
 const pv3Admin = () => !!(currentUser && currentUser.rol==='admin');
+// Rol "responsable de registro fotográfico": solo sube/reemplaza fotos y ve SAT 3.1 (sin editar)
+const PV3_ROL_RF = 'fotografico';
+const pv3Rest = () => !!(currentUser && currentUser.rol===PV3_ROL_RF);
+function pv3AplicarRol(){
+  const rf = pv3Rest();
+  document.body.classList.toggle('pv3-rf', rf);
+  document.querySelectorAll('.tabs .tab').forEach(t=>{
+    if(rf){ if(t.dataset.pv3h===undefined) t.dataset.pv3h = t.style.display; t.style.display = (t.id==='tab-carga'||t.id==='tab-sat31') ? '' : 'none'; }
+    else if(t.dataset.pv3h!==undefined){ t.style.display = t.dataset.pv3h; delete t.dataset.pv3h; }
+  });
+  ['pv3-nueva','pv3-resumen'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display = rf ? 'none' : ''; });
+  if(rf){ const ok = ['carga','sat31'].some(n=>{ const pn=document.getElementById('panel-'+n); return pn && pn.classList.contains('active'); }); if(!ok) showPanel('carga'); }
+}
+function pv3EstRO(e, estado){
+  const M = {terminada:['#dcfce7','#166534','✓ Terminada'], incompleta:['#ffedd5','#9a3412','⚠️ Falta terminar'], pendiente:['#fff3cd','#7a5c00','⏳ En ejecución']};
+  let m = M[estado] || M.pendiente;
+  if(e.noSePudo) m = ['#fde2e0','#9b2c20','🚫 No se pudo']; else if(e.continuaEn) m = ['#e0e7ff','#3730a3','📅 Reprogramado'];
+  return `<span class="pv3-ro" style="background:${m[0]};color:${m[1]}">${m[2]}<small>🔒 lo carga la dirección</small></span>`;
+}
 function pv3Tipo(e){
   if(e.progTipo) return e.progTipo;
   const c = pv3Norm(e.cuadrilla);
@@ -5346,7 +5384,7 @@ function pv3EstTxt(e){
 }
 function pv3Celda(e){
   let h = `<div class="pv3-ph"><div class="pv3-pr">${pv3Slot(e,'antes')}${pv3Slot(e,'despues')}</div>${pv3EstTxt(e)}</div>`;
-  if(e.reprogramadoDe){ const o=entries.find(x=>x.id===e.reprogramadoDe); if(o) h += `<span class="pv3-lnk" onclick="pv3IrDia('${o.fecha}')">🔁 Viene del ${fd(o.fecha).slice(0,5)} · ver fotos de ese día</span>`; }
+  if(e.reprogramadoDe && !pv3Rest()){ const o=entries.find(x=>x.id===e.reprogramadoDe); if(o) h += `<span class="pv3-lnk" onclick="pv3IrDia('${o.fecha}')">🔁 Viene del ${fd(o.fecha).slice(0,5)} · ver fotos de ese día</span>`; }
   return h;
 }
 
@@ -5367,11 +5405,12 @@ async function pv3LbRender(){
     <div class="ac">
       ${hayOtro?`<button class="btn btn-o" onclick="pv3Lb.slot='${otro}';pv3LbRender()">⇄ Ver ${otro==='antes'?'Antes':'Después/Avance'}</button>`:''}
       <button class="btn btn-o" onclick="pv3Pick('${e.id}','${slot}')">🔄 Cambiar foto</button>
-      <button class="btn btn-o" style="color:#c0392b;border-color:#c0392b;" onclick="pv3Borrar('${e.id}','${slot}')">🗑 Eliminar</button>
+      ${pv3Rest()?'':`<button class="btn btn-o" style="color:#c0392b;border-color:#c0392b;" onclick="pv3Borrar('${e.id}','${slot}')">🗑 Eliminar</button>`}
       <button class="btn btn-p" onclick="pv3Cerrar()">Cerrar</button>
     </div>`;
 }
 async function pv3Borrar(id, slot){
+  if(pv3Rest()){ toast('Tu rol permite reemplazar fotos, no borrarlas'); return; }
   const e = entries.find(x=>x.id===id); if(!e) return;
   if(pv3Bloq(e)){ toast('🔒 Ficha cerrada en SAT 3.1: solo el admin puede borrar fotos'); return; }
   if(!confirm('¿Eliminar esta foto? También se borra de Drive (va a la papelera).')) return;
@@ -5501,8 +5540,9 @@ function pv3SatRender(){
   const drive = pv3Tok() && pv3Folder();
   p.innerHTML = `<div class="card pv3-sat">
     <div class="card-title">📑 SAT 3.1 <span style="font-weight:400;font-size:12px;color:#556;">· fichas de trabajos terminados con foto Después</span></div>
+    ${pv3Rest()?'<div class="pv3-modo">👁️ <b>Solo lectura:</b> podés ver las fichas, las fotos y los números de OC/OT, pero no editarlas.</div>':''}
     ${pv3SatErr?'<div style="background:#fde0e0;color:#a32121;border-radius:6px;padding:7px 10px;font-size:12px;margin:6px 0;">⚠ No se pudo leer/guardar SAT 3.1 en Firebase (permisos). Las fichas se ven pero OC/OT no se guardan.</div>':''}
-    <div style="font-size:12px;margin:6px 0;">☁️ Drive: <b>${drive?'conectado':'no conectado'}</b> · <span class="pv3-lnk" onclick="pv3BotonDrive()">${drive?'reconectar':'conectar'}</span> · <span class="pv3-lnk" onclick="document.getElementById('pv3-fldin').value='';document.getElementById('pv3-fldm').style.display='flex'">carpeta${pv3Folder()?' ✎':''}</span></div>
+    <div style="font-size:12px;margin:6px 0;">☁️ Drive: <b>${drive?'conectado':'no conectado'}</b> · <span class="pv3-lnk" onclick="pv3BotonDrive()">${drive?'reconectar':'conectar'}</span> ${pv3Rest()?'':` · <span class="pv3-lnk" onclick="document.getElementById('pv3-fldin').value='';document.getElementById('pv3-fldm').style.display='flex'">carpeta ✎</span>`}</div>
     <div style="font-size:22px;font-weight:800;color:#1a3a5c;text-transform:capitalize;">${MES[+mm-1]} ${yy}</div>
     <div class="pv3-fil">${meses.map(m=>`<span class="${m===pv3Mes?'on':''}" onclick="pv3Mes='${m}';pv3SatRender()">${MES[+m.slice(5)-1].slice(0,3)} ${m.slice(2,4)}</span>`).join('')}</div>
     <div class="pv3-cnt"><div><b>${delMes.length}</b>Fichas</div><div><b style="color:#b45309">${delMes.length-cer}</b>Para cerrar</div><div><b style="color:#2d6a4f">${cer}</b>Cerradas</div></div>
@@ -5517,7 +5557,7 @@ function pv3SatLista(){ // re-dibuja solo la lista (para que el buscador no pier
 }
 function pv3SatCard(e){
   const f = pv3Ficha(e.id), lock = !!f.cerrado && !pv3Admin(), cad = pv3Cadena(e);
-  const dis = lock ? 'disabled' : '';
+  const dis = (lock || pv3Rest()) ? 'disabled' : '';
   return `<div class="pv3-it pv3-sat" id="pv3c-${e.id}">
     <h4><span>${esc(e.direccion)}</span><span class="pv3-pill ${f.cerrado?'ok':'fa'}">${f.cerrado?'🔒 Cerrada':'Para cerrar'}</span></h4>
     <div class="pv3-nt">${esc(pv3Tipo(e))} · ${fd(e.fecha)} · ${esc(gc(e.cuadrilla).label||e.cuadrilla||'')}</div>
@@ -5525,10 +5565,11 @@ function pv3SatCard(e){
     ${cad.length?`<div class="pv3-nt">📚 Trabajo reprogramado: fotos de días anteriores → ${cad.map(x=>`<span class="pv3-lnk" onclick="pv3IrDia('${x.fecha}')">${fd(x.fecha).slice(0,5)}</span>`).join(' · ')}</div>`:''}
     <div class="r2"><div><label>OC #</label><input type="text" class="oc" value="${esc(f.oc||'')}" ${dis} onchange="pv3SatSave('${e.id}')"></div><div><label>OT #</label><input type="text" class="ot" value="${esc(f.ot||'')}" ${dis} onchange="pv3SatSave('${e.id}')"></div></div>
     <label>Observaciones</label><textarea class="ob" rows="2" ${dis} onchange="pv3SatSave('${e.id}')">${esc(f.obs||'')}</textarea>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;cursor:pointer;"><input type="checkbox" class="ce" ${f.cerrado?'checked':''} ${(f.cerrado&&!pv3Admin())?'disabled':''} onchange="pv3SatSave('${e.id}',true)" style="width:auto;"> Cerrado</label>
+    <label style="display:${pv3Rest()?'none':'flex'};gap:8px;align-items:center;margin-top:8px;font-size:13px;cursor:pointer;"><input type="checkbox" class="ce" ${f.cerrado?'checked':''} ${(f.cerrado&&!pv3Admin())?'disabled':''} onchange="pv3SatSave('${e.id}',true)" style="width:auto;"> Cerrado</label>
   </div>`;
 }
 async function pv3SatSave(id, desdeCerrado){
+  if(pv3Rest()) return;
   const c = document.getElementById('pv3c-'+id); if(!c) return;
   const oc = c.querySelector('.oc').value.trim(), ot = c.querySelector('.ot').value.trim(), obs = c.querySelector('.ob').value.trim(), ce = c.querySelector('.ce');
   const antes = pv3Ficha(id);
